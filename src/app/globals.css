@@ -1,0 +1,122 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #ffffff;
+  --bg-stone: #f4f6f8;
+  --navy: #0a2239;
+  --navy-surface: #112d4a;
+  --navy-raised: #183a5d;
+  --hairline: rgba(10, 34, 57, 0.1);
+  --hairline-strong: rgba(10, 34, 57, 0.2);
+  --hairline-dark: rgba(248, 250, 252, 0.12);
+  --hairline-dark-strong: rgba(248, 250, 252, 0.22);
+  --ink: #0a2239;
+  --ink-secondary: #425466;
+  --ink-muted: #697a8c;
+  --ink-on-dark: #f8fafc;
+  --ink-on-dark-muted: #9eb3c8;
+  --accent: #0284c7;
+  --accent-hover: #0369a1;
+  --accent-ice: #38bdf8;
+  --positive: #16a34a;
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-navy: var(--navy);
+  --color-ink: var(--ink);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-jakarta), system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Editorial scroll reveal */
+.reveal-base {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 700ms var(--ease-editorial),
+    transform 700ms var(--ease-editorial);
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-base {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .animate-ice-fall,
+  .animate-mist-drift,
+  .animate-dew-shimmer {
+    animation: none !important;
+  }
+}
+
+@keyframes iceFall {
+  0% {
+    transform: translateY(-12px) translateX(0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.55;
+  }
+  85% {
+    opacity: 0.45;
+  }
+  100% {
+    transform: translateY(380px) translateX(14px);
+    opacity: 0;
+  }
+}
+
+@keyframes mistDrift {
+  0%,
+  100% {
+    transform: translateX(0) scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateX(18px) scale(1.04);
+    opacity: 0.72;
+  }
+}
+
+@keyframes dewShimmer {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 0.75;
+    transform: translateY(3px);
+  }
+}
+
+.animate-ice-fall {
+  animation: iceFall 8s linear infinite;
+}
+
+.animate-mist-drift {
+  animation: mistDrift 9s ease-in-out infinite;
+}
+
+.animate-dew-shimmer {
+  animation: dewShimmer 6s ease-in-out infinite;
+}

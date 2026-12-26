@@ -1,0 +1,409 @@
+import "server-only";
+
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type {
+  AdminDashboardData,
+  AdminShipment,
+  AdvanceStageInput,
+  ApproveShipmentInput,
+  CreateQuoteInput,
+  CreateQuoteResult,
+  DriverRecord,
+  FleetUnitRecord,
+  LogTemperatureInput,
+  PublicShipmentTracking,
+  RejectShipmentInput,
+  TemperatureLogRecord,
+  UpdateDriverInput,
+  UpdateFleetUnitInput,
+} from "@/types/coldchain";
+
+export class RpcDomainError extends Error {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.name = "RpcDomainError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+interface SupabaseServerConfig {
+  url: string;
+  key: string;
+  rpcSecret: string;
+}
+
+function getServerSupabaseConfig(): SupabaseServerConfig {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ?? "";
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ||
+    "";
+  const rpcSecret = process.env.SUPABASE_RPC_SECRET?.trim() ?? "";
+
+  if (!url) {
+    throw new Error("Konfigurasi NEXT_PUBLIC_SUPABASE_URL belum tersedia.");
+  }
+  if (!key) {
+    throw new Error(
+      "Konfigurasi NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY atau NEXT_PUBLIC_SUPABASE_ANON_KEY belum tersedia.",
+    );
+  }
+  if (rpcSecret.length < 32) {
+    throw new Error(
+      "Konfigurasi SUPABASE_RPC_SECRET tidak valid atau kurang dari 32 karakter.",
+    );
+  }
+
+  return { url, key, rpcSecret };
+}
+
+function createServerSupabaseClient(
+  config: SupabaseServerConfig,
+): SupabaseClient {
+  return createClient(config.url, config.key, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+    global: {
+      fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }),
+    },
+  });
+}
+
+interface PostgrestErrorLike {
+  code?: string;
+  message?: string;
+}
+
+const TOKEN_ERROR_MAP: Record<
+  string,
+  { status: number; message: string }
+> = {
+  SHIPMENT_NOT_FOUND: {
+    status: 404,
+    message: "Data pengiriman tidak ditemukan.",
+  },
+  FLEET_NOT_FOUND: {
+    status: 404,
+    message: "Data unit armada tidak ditemukan.",
+  },
+  DRIVER_NOT_FOUND: {
+    status: 404,
+    message: "Data supir tidak ditemukan.",
+  },
+  INVALID_SHIPMENT_STATE: {
+    status: 409,
+    message: "Status pengiriman saat ini tidak mengizinkan tindakan tersebut.",
+  },
+  FLEET_UNAVAILABLE: {
+    status: 409,
+    message: "Unit armada sedang bertugas atau dalam perawatan.",
+  },
+  DRIVER_UNAVAILABLE: {
+    status: 409,
+    message: "Supir sedang bertugas atau berstatus libur.",
+  },
+  INVALID_STAGE_TRANSITION: {
+    status: 409,
+    message: "Perpindahan tahap operasional tidak dapat mundur atau diulang.",
+  },
+  FLEET_ACTIVE_SHIPMENT: {
+    status: 409,
+    message: "Status armada tidak dapat diubah selama terhubung pada pengiriman aktif.",
+  },
+  DRIVER_ACTIVE_SHIPMENT: {
+    status: 409,
+    message: "Status supir tidak dapat diubah selama terhubung pada pengiriman aktif.",
+  },
+  MANUAL_BERTUGAS_FORBIDDEN: {
+    status: 400,
+    message: "Status Bertugas diatur otomatis oleh sistem penugasan pengiriman.",
+  },
+  INVALID_FLEET_STATUS: {
+    status: 400,
+    message: "Status armada hanya boleh Tersedia atau Perawatan.",
+  },
+  INVALID_DRIVER_STATUS: {
+    status: 400,
+    message: "Status supir hanya boleh Tersedia atau Libur.",
+  },
+  INVALID_SCHEDULE: {
+    status: 400,
+    message: "Jadwal keberangkatan dan estimasi tiba tidak valid.",
+  },
+  INVALID_TARIFF: {
+    status: 400,
+    message: "Estimasi tarif harus berada antara Rp 0 hingga Rp 1.000.000.000.",
+  },
+  POD_RECIPIENT_REQUIRED: {
+    status: 400,
+    message: "Nama penerima POD wajib diisi saat menyelesaikan serah terima.",
+  },
+  INVALID_STAGE: {
+    status: 400,
+    message: "Tahap operasional tidak dikenal.",
+  },
+  INVALID_CHECKPOINT_LABEL: {
+    status: 400,
+    message: "Label checkpoint harus diisi antara 2 hingga 80 karakter.",
+  },
+  INVALID_TEMPERATURE: {
+    status: 400,
+    message: "Suhu utama harus berada dalam rentang -40°C hingga +30°C.",
+  },
+  INVALID_SECONDARY_TEMPERATURE: {
+    status: 400,
+    message: "Suhu kompartemen kedua harus berada dalam rentang -40°C hingga +30°C.",
+  },
+  INVALID_COMPANY_NAME: {
+    status: 400,
+    message: "Nama perusahaan harus diisi antara 2 hingga 120 karakter.",
+  },
+  INVALID_CONTACT: {
+    status: 400,
+    message: "Kontak harus diisi antara 4 hingga 120 karakter.",
+  },
+  INVALID_ROUTE_CODE: {
+    status: 400,
+    message: "Kode koridor rute tidak valid.",
+  },
+  INVALID_TEMP_CLASS: {
+    status: 400,
+    message: "Kelas suhu harus Chilled, Frozen, atau Multi-Temp.",
+  },
+  INVALID_FREQUENCY: {
+    status: 400,
+    message: "Frekuensi pengiriman harus diisi antara 2 hingga 80 karakter.",
+  },
+  INVALID_CARGO_NOTES: {
+    status: 400,
+    message: "Catatan muatan maksimal 500 karakter.",
+  },
+  INVALID_ADMIN_NOTES: {
+    status: 400,
+    message: "Catatan operasional maksimal 500 karakter.",
+  },
+  INVALID_POD_NOTES: {
+    status: 400,
+    message: "Catatan serah terima maksimal 500 karakter.",
+  },
+  INVALID_LOG_NOTES: {
+    status: 400,
+    message: "Catatan log suhu maksimal 300 karakter.",
+  },
+  INVALID_MAINTENANCE_NOTES: {
+    status: 400,
+    message: "Catatan perawatan maksimal 500 karakter.",
+  },
+  INVALID_DRIVER_NOTES: {
+    status: 400,
+    message: "Catatan supir maksimal 500 karakter.",
+  },
+  SEEDED_SHIPMENT_PROTECTED: {
+    status: 403,
+    message: "Data pengiriman sampel tidak dapat dihapus.",
+  },
+  INVALID_TRACKING_ACCESS: {
+    status: 401,
+    message:
+      "Kode pengiriman atau kode akses tidak valid, atau permintaan belum disetujui tim operasional.",
+  },
+};
+
+function mapRpcError(error: PostgrestErrorLike): RpcDomainError {
+  const rawMessage = typeof error.message === "string" ? error.message.trim() : "";
+
+  for (const [token, mapped] of Object.entries(TOKEN_ERROR_MAP)) {
+    if (rawMessage.includes(token)) {
+      return new RpcDomainError(mapped.status, token, mapped.message);
+    }
+  }
+
+  if (error.code === "23505") {
+    return new RpcDomainError(
+      409,
+      "RESOURCE_CONFLICT",
+      "Unit armada atau supir sudah terikat pada pengiriman aktif lain.",
+    );
+  }
+
+  if (error.code === "42501") {
+    return new RpcDomainError(
+      500,
+      "RPC_AUTH_FAILED",
+      "Otorisasi koneksi basis data server gagal.",
+    );
+  }
+
+  if (error.code === "22P02" || error.code === "22023" || error.code === "23514") {
+    return new RpcDomainError(
+      400,
+      "INVALID_PAYLOAD",
+      "Data yang dikirimkan tidak memenuhi ketentuan validasi sistem.",
+    );
+  }
+
+  return new RpcDomainError(
+    500,
+    "INTERNAL_DATABASE_ERROR",
+    "Terjadi gangguan saat memproses data di server.",
+  );
+}
+
+async function callRpc<T>(
+  fnName: string,
+  params: Record<string, unknown>,
+): Promise<T> {
+  const config = getServerSupabaseConfig();
+  const client = createServerSupabaseClient(config);
+
+  const { data, error } = await client.rpc(fnName, {
+    p_rpc_secret: config.rpcSecret,
+    ...params,
+  });
+
+  if (error) {
+    throw mapRpcError(error);
+  }
+
+  return data as T;
+}
+
+export async function createQuoteRequest(
+  input: CreateQuoteInput,
+): Promise<CreateQuoteResult> {
+  const created = await callRpc<Omit<CreateQuoteResult, "trackingUrl">>(
+    "rpc_create_quote",
+    {
+      p_company_name: input.companyName,
+      p_contact: input.contact,
+      p_route_code: input.routeCode,
+      p_temp_class: input.tempClass,
+      p_frequency: input.frequency,
+      p_cargo_notes: input.notes,
+    },
+  );
+
+  return {
+    ...created,
+    trackingUrl: `/pantau/${created.trackingCode}`,
+  };
+}
+
+export async function getPublicShipmentTracking(
+  trackingCode: string,
+): Promise<PublicShipmentTracking | null> {
+  return callRpc<PublicShipmentTracking | null>("rpc_get_shipment_tracking", {
+    p_tracking_code: trackingCode,
+  });
+}
+
+export async function verifyClientTrackingAccess(
+  trackingCode: string,
+  accessCode: string,
+): Promise<{ authorized: boolean; trackingCode: string; status: string }> {
+  return callRpc<{
+    authorized: boolean;
+    trackingCode: string;
+    status: string;
+  }>("rpc_verify_client_tracking_access", {
+    p_tracking_code: trackingCode,
+    p_access_code: accessCode,
+  });
+}
+
+export async function getAdminDashboardData(): Promise<AdminDashboardData> {
+  return callRpc<AdminDashboardData>("rpc_get_admin_dashboard", {});
+}
+
+export async function approveAndAssignShipment(
+  shipmentId: string,
+  input: ApproveShipmentInput,
+): Promise<AdminShipment> {
+  return callRpc<AdminShipment>("rpc_approve_and_assign_shipment", {
+    p_shipment_id: shipmentId,
+    p_fleet_unit_id: input.fleetUnitId,
+    p_driver_id: input.driverId,
+    p_scheduled_departure: input.scheduledDeparture,
+    p_estimated_arrival: input.estimatedArrival,
+    p_estimated_tariff_idr: input.estimatedTariffIdr,
+    p_admin_notes: input.adminNotes,
+  });
+}
+
+export async function rejectShipment(
+  shipmentId: string,
+  input: RejectShipmentInput,
+): Promise<AdminShipment> {
+  return callRpc<AdminShipment>("rpc_reject_shipment", {
+    p_shipment_id: shipmentId,
+    p_admin_notes: input.adminNotes,
+  });
+}
+
+export async function updateShipmentStage(
+  shipmentId: string,
+  input: AdvanceStageInput,
+): Promise<AdminShipment> {
+  return callRpc<AdminShipment>("rpc_update_shipment_stage", {
+    p_shipment_id: shipmentId,
+    p_stage: input.stage,
+    p_pod_received_by: input.podReceivedBy,
+    p_pod_notes: input.podNotes,
+  });
+}
+
+export async function logTemperatureCheckpoint(
+  shipmentId: string,
+  input: LogTemperatureInput,
+): Promise<TemperatureLogRecord> {
+  return callRpc<TemperatureLogRecord>("rpc_log_temperature_checkpoint", {
+    p_shipment_id: shipmentId,
+    p_checkpoint_label: input.checkpointLabel,
+    p_temperature_c: input.temperatureC,
+    p_secondary_temp_c: input.secondaryTempC,
+    p_recorded_at: input.recordedAt,
+    p_notes: input.notes,
+  });
+}
+
+export async function updateFleetUnit(
+  fleetUnitId: string,
+  input: UpdateFleetUnitInput,
+): Promise<FleetUnitRecord> {
+  return callRpc<FleetUnitRecord>("rpc_update_fleet_unit", {
+    p_fleet_unit_id: fleetUnitId,
+    p_status: input.status ?? null,
+    p_last_service_date: input.lastServiceDate ?? null,
+    p_next_calibration_date: input.nextCalibrationDate ?? null,
+    p_maintenance_notes: input.maintenanceNotes ?? null,
+  });
+}
+
+export async function updateDriver(
+  driverId: string,
+  input: UpdateDriverInput,
+): Promise<DriverRecord> {
+  return callRpc<DriverRecord>("rpc_update_driver", {
+    p_driver_id: driverId,
+    p_status: input.status ?? null,
+    p_notes: input.notes ?? null,
+  });
+}
+
+export async function cleanupTestShipment(
+  trackingCode: string,
+): Promise<{ deleted: boolean; trackingCode: string }> {
+  return callRpc<{ deleted: boolean; trackingCode: string }>(
+    "rpc_cleanup_test_shipment",
+    {
+      p_tracking_code: trackingCode,
+    },
+  );
+}
