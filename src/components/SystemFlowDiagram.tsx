@@ -75,27 +75,27 @@ export function SystemFlowDiagram() {
           <ArrowDown size={18} strokeWidth={1.5} className="lg:hidden" />
         </div>
 
-        {/* Node 3: Supabase Operational State */}
+        {/* Node 3: Driver Field App & Supabase Operational State */}
         <div className="flex flex-col justify-between rounded-xl border border-[var(--hairline)] bg-[var(--bg-stone)]/70 p-5">
           <div>
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[var(--accent)] border border-[var(--hairline)]">
-                <Database size={16} strokeWidth={1.5} />
+                <Truck size={16} strokeWidth={1.5} />
               </span>
               <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink-secondary)] border border-[var(--hairline)]">
-                Basis Data
+                Supir & DB
               </span>
             </div>
             <h3 className="mt-4 text-[16px] font-semibold text-[var(--ink)]">
               Tahap & log suhu
             </h3>
             <p className="mt-1.5 text-[13px] leading-[1.55] text-[var(--ink-secondary)]">
-              Catat suhu per checkpoint. Saat Serah terima (POD) selesai, armada & supir otomatis kembali Tersedia.
+              Supir memperbarui tahap dan mencatat suhu per checkpoint. Saat Serah terima (POD) selesai, armada & supir otomatis kembali Tersedia.
             </p>
           </div>
-          <div className="mt-4 flex items-center gap-1.5 border-t border-[var(--hairline)] pt-3 text-[12px] font-medium text-[var(--ink-secondary)]">
-            <Database size={14} strokeWidth={1.5} />
-            <span>Supabase PostgreSQL</span>
+          <div className="mt-4 flex items-center gap-1.5 border-t border-[var(--hairline)] pt-3 text-[12px] font-medium text-[var(--accent)]">
+            <Truck size={14} strokeWidth={1.5} />
+            <span>/supir</span>
           </div>
         </div>
 

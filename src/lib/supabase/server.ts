@@ -9,6 +9,9 @@ import type {
   CreateQuoteInput,
   CreateQuoteResult,
   DriverRecord,
+  DriverSessionInfo,
+  DriverShipment,
+  DriverWorkspaceData,
   FleetUnitRecord,
   LogTemperatureInput,
   PublicShipmentTracking,
@@ -214,6 +217,14 @@ const TOKEN_ERROR_MAP: Record<
     message:
       "Kode pengiriman atau kode akses tidak valid, atau permintaan belum disetujui tim operasional.",
   },
+  INVALID_DRIVER_CREDENTIALS: {
+    status: 401,
+    message: "Kode supir atau PIN tidak sesuai.",
+  },
+  DRIVER_SHIPMENT_FORBIDDEN: {
+    status: 403,
+    message: "Pengiriman ini bukan tugas yang ditetapkan untuk akun Anda.",
+  },
 };
 
 function mapRpcError(error: PostgrestErrorLike): RpcDomainError {
@@ -406,4 +417,51 @@ export async function cleanupTestShipment(
       p_tracking_code: trackingCode,
     },
   );
+}
+
+export async function driverLogin(
+  driverCode: string,
+  pin: string,
+): Promise<DriverSessionInfo> {
+  return callRpc<DriverSessionInfo>("rpc_driver_login", {
+    p_driver_code: driverCode,
+    p_pin: pin,
+  });
+}
+
+export async function getDriverWorkspace(
+  driverId: string,
+): Promise<DriverWorkspaceData> {
+  return callRpc<DriverWorkspaceData>("rpc_get_driver_workspace", {
+    p_driver_id: driverId,
+  });
+}
+
+export async function driverUpdateShipmentStage(
+  driverId: string,
+  shipmentId: string,
+  input: AdvanceStageInput,
+): Promise<DriverShipment> {
+  return callRpc<DriverShipment>("rpc_driver_update_stage", {
+    p_driver_id: driverId,
+    p_shipment_id: shipmentId,
+    p_stage: input.stage,
+    p_pod_received_by: input.podReceivedBy,
+    p_pod_notes: input.podNotes,
+  });
+}
+
+export async function driverLogTemperature(
+  driverId: string,
+  shipmentId: string,
+  input: Omit<LogTemperatureInput, "recordedAt">,
+): Promise<TemperatureLogRecord> {
+  return callRpc<TemperatureLogRecord>("rpc_driver_log_temperature", {
+    p_driver_id: driverId,
+    p_shipment_id: shipmentId,
+    p_checkpoint_label: input.checkpointLabel,
+    p_temperature_c: input.temperatureC,
+    p_secondary_temp_c: input.secondaryTempC,
+    p_notes: input.notes,
+  });
 }

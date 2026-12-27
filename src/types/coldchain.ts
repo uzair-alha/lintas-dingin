@@ -241,3 +241,26 @@ export interface NotificationTemplates {
   portalPath: string;
   portalUrl: string;
 }
+
+export interface DriverSessionInfo {
+  id: string;
+  code: string;
+  name: string;
+  status: DriverStatus;
+}
+
+export type DriverShipment = Omit<AdminShipment, "accessCode" | "adminNotes">;
+
+export interface DriverWorkspaceData {
+  driver: {
+    id: string;
+    code: string;
+    name: string;
+    phone: string;
+    licenseType: string;
+    homeHub: string;
+    status: DriverStatus;
+  };
+  activeShipment: DriverShipment | null;
+  latestCompletedShipment: DriverShipment | null;
+}

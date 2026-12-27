@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, Globe, Lock, LayoutDashboard } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Globe, Lock, LayoutDashboard, Truck } from "lucide-react";
 import { DemoCopyPill } from "@/components/DemoCopyPill";
 import { SystemFlowDiagram } from "@/components/SystemFlowDiagram";
 
 export const metadata: Metadata = {
   title: "Lintas Dingin: Hub Demo Platform Logistik B2B",
   description:
-    "Pusat navigasi demo portofolio Lintas Dingin. Akses halaman company profile, portal pelacakan klien privat, dan dashboard operasional admin.",
+    "Pusat navigasi demo portofolio Lintas Dingin. Akses halaman company profile, portal pelacakan klien privat, dashboard operasional admin, dan aplikasi supir.",
 };
 
 export default function DemoHubPage() {
@@ -79,8 +79,9 @@ export default function DemoHubPage() {
               <p className="mt-4 max-w-2xl text-[15px] leading-[1.65] text-slate-200 sm:text-[16px]">
                 Pilih salah satu modul di bawah untuk meninjau keseluruhan
                 sistem Lintas Dingin secara langsung, mulai dari halaman company
-                profile publik, portal pelacakan klien privat, hingga dashboard
-                operasional admin yang terhubung ke Supabase PostgreSQL.
+                profile publik, portal pelacakan klien privat, dashboard
+                operasional admin, hingga aplikasi supir yang terhubung ke
+                Supabase PostgreSQL.
               </p>
 
               <div className="mt-7 flex flex-wrap gap-2 text-[12px] text-slate-100">
@@ -121,7 +122,7 @@ export default function DemoHubPage() {
             </p>
           </div>
 
-          <div className="mt-10 grid gap-6 lg:grid-cols-3">
+          <div className="mt-10 grid gap-6 md:grid-cols-2">
             {/* Module 1: Landing Page */}
             <article className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--hairline)] bg-white transition-colors hover:border-[var(--hairline-strong)]">
               <div>
@@ -130,7 +131,7 @@ export default function DemoHubPage() {
                     src="/images/preview-beranda.png"
                     alt="Tangkapan layar asli halaman Company Profile Lintas Dingin di /beranda"
                     fill
-                    sizes="(min-width: 1024px) 33vw, 100vw"
+                    sizes="(min-width: 768px) 50vw, 100vw"
                     className="object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                   />
                 </div>
@@ -184,7 +185,7 @@ export default function DemoHubPage() {
                     src="/images/preview-pantau.png"
                     alt="Tangkapan layar asli Portal Pantau Klien menampilkan grafik kurva suhu kabin"
                     fill
-                    sizes="(min-width: 1024px) 33vw, 100vw"
+                    sizes="(min-width: 768px) 50vw, 100vw"
                     className="object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                   />
                 </div>
@@ -237,7 +238,7 @@ export default function DemoHubPage() {
                     src="/images/preview-admin.png"
                     alt="Tangkapan layar asli Dashboard Operasional Admin dengan analitik armada live"
                     fill
-                    sizes="(min-width: 1024px) 33vw, 100vw"
+                    sizes="(min-width: 768px) 50vw, 100vw"
                     className="object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                   />
                 </div>
@@ -275,6 +276,59 @@ export default function DemoHubPage() {
                     className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--navy)] px-5 text-[14px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
                   >
                     <span>Buka dashboard admin</span>
+                    <ArrowRight size={15} strokeWidth={1.6} />
+                  </Link>
+                </div>
+              </div>
+            </article>
+
+            {/* Module 4: Driver Companion */}
+            <article className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--hairline)] bg-white transition-colors hover:border-[var(--hairline-strong)]">
+              <div>
+                <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--bg-stone)]">
+                  <Image
+                    src="/images/preview-supir.png"
+                    alt="Tangkapan layar asli Aplikasi Supir Lintas Dingin dengan progres tahap perjalanan dan pencatatan suhu"
+                    fill
+                    sizes="(min-width: 768px) 50vw, 100vw"
+                    className="object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                  />
+                </div>
+                <div className="p-6 pb-0">
+                  <div className="flex items-center justify-between gap-3">
+                    <Truck
+                      size={18}
+                      strokeWidth={1.5}
+                      className="text-[var(--accent)]"
+                    />
+                    <span className="rounded-full bg-[var(--bg-stone)] px-3 py-1 text-[12px] font-medium text-[var(--ink-secondary)]">
+                      Lapangan · /supir
+                    </span>
+                  </div>
+
+                  <h3 className="mt-4 text-[21px] font-medium tracking-[-0.02em] text-[var(--ink)]">
+                    Aplikasi Supir
+                  </h3>
+                  <p className="mt-2 text-[14px] leading-[1.65] text-[var(--ink-secondary)]">
+                    Pendamping lapangan mobile-first berproteksi kode supir dan
+                    PIN. Menampilkan tugas aktif, pembaruan tahap satu ketuk
+                    hingga serah terima (POD), pencatatan suhu per checkpoint,
+                    dan riwayat suhu tercatat.
+                  </p>
+                </div>
+              </div>
+
+              <div className="p-6 pt-6">
+                <div className="border-t border-[var(--hairline)] pt-5">
+                  <div className="mb-4 flex flex-wrap gap-2">
+                    <DemoCopyPill label="Kode" value="DRV-02" />
+                    <DemoCopyPill label="PIN" value="1234" />
+                  </div>
+                  <Link
+                    href="/supir"
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--navy)] px-5 text-[14px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
+                  >
+                    <span>Buka aplikasi supir</span>
                     <ArrowRight size={15} strokeWidth={1.6} />
                   </Link>
                 </div>
