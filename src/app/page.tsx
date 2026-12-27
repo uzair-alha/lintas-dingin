@@ -2,39 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Globe, Lock, LayoutDashboard } from "lucide-react";
 import { DemoCopyPill } from "@/components/DemoCopyPill";
+import { SystemFlowDiagram } from "@/components/SystemFlowDiagram";
 
 export const metadata: Metadata = {
   title: "Lintas Dingin: Hub Demo Platform Logistik B2B",
   description:
     "Pusat navigasi demo portofolio Lintas Dingin. Akses halaman company profile, portal pelacakan klien privat, dan dashboard operasional admin.",
 };
-
-const SYSTEM_FLOW = [
-  {
-    step: "01",
-    title: "Pengajuan penawaran",
-    route: "/beranda",
-    desc: "Perusahaan mengisi formulir kebutuhan rute dan suhu. Data tersimpan ke Supabase dengan status Menunggu tinjauan.",
-  },
-  {
-    step: "02",
-    title: "Persetujuan & kunci armada",
-    route: "/admin",
-    desc: "Admin memilih unit dan supir yang tersedia. Unit Perawatan atau Bertugas terkunci otomatis dan kode akses klien diterbitkan.",
-  },
-  {
-    step: "03",
-    title: "Update tahap & suhu",
-    route: "/admin",
-    desc: "Operasional memperbarui tahapan pengiriman dan mencatat suhu kabin antar titik kontrol hingga bukti serah terima (POD).",
-  },
-  {
-    step: "04",
-    title: "Pelacakan privat klien",
-    route: "/pantau",
-    desc: "Klien masuk menggunakan kode pengiriman dan kode akses 6 karakter untuk memantau progres serta kurva suhu secara langsung.",
-  },
-];
 
 export default function DemoHubPage() {
   return (
@@ -83,10 +57,13 @@ export default function DemoHubPage() {
         <section className="bg-[var(--navy)] text-white">
           <div className="mx-auto max-w-[1360px] px-6 py-16 md:px-10 md:py-20">
             <div className="max-w-3xl">
-              <h1 className="text-[36px] font-medium leading-[1.06] tracking-[-0.03em] sm:text-[50px]">
-                Platform logistik rantai dingin B2B
+              <h1 className="text-[40px] font-medium leading-[1.04] tracking-[-0.03em] sm:text-[56px]">
+                Lintas Dingin
               </h1>
-              <p className="mt-4 max-w-2xl text-[16px] leading-[1.65] text-slate-300">
+              <p className="mt-2 text-[19px] font-medium text-[var(--accent-ice)] sm:text-[22px]">
+                Sistem distribusi dan armada berpendingin B2B
+              </p>
+              <p className="mt-4 max-w-2xl text-[15px] leading-[1.65] text-slate-300 sm:text-[16px]">
                 Pilih salah satu modul di bawah untuk meninjau keseluruhan
                 sistem Lintas Dingin secara langsung, mulai dari halaman company
                 profile publik, portal pelacakan klien privat, hingga dashboard
@@ -252,34 +229,23 @@ export default function DemoHubPage() {
           </div>
         </section>
 
-        {/* System Flow */}
+        {/* Integrated Entity & System Flow Diagram */}
         <section className="bg-[var(--bg-stone)]">
           <div className="mx-auto max-w-[1360px] px-6 py-16 md:px-10 md:py-20">
-            <h2 className="text-[26px] font-medium leading-[1.15] tracking-[-0.025em] text-[var(--ink)] md:text-[32px]">
-              Alur data antar sistem
-            </h2>
-
-            <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-              {SYSTEM_FLOW.map((item) => (
-                <div
-                  key={item.step}
-                  className="border-t border-[var(--hairline-strong)] pt-5"
-                >
-                  <div className="flex items-center justify-between gap-2 text-[12px]">
-                    <span className="font-semibold text-[var(--accent)] tabular-nums">
-                      {item.step}
-                    </span>
-                    <span className="text-[var(--ink-muted)]">{item.route}</span>
-                  </div>
-                  <h3 className="mt-3 text-[17px] font-medium text-[var(--ink)]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-[14px] leading-[1.6] text-[var(--ink-secondary)]">
-                    {item.desc}
-                  </p>
-                </div>
-              ))}
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 className="text-[26px] font-medium leading-[1.15] tracking-[-0.025em] text-[var(--ink)] md:text-[32px]">
+                  Diagram alur sistem dan entitas
+                </h2>
+                <p className="mt-2 max-w-2xl text-[14px] leading-[1.6] text-[var(--ink-secondary)]">
+                  Alur data end-to-end dari pengajuan klien, persetujuan admin,
+                  penguncian armada dan supir di database, hingga pelacakan
+                  privat klien.
+                </p>
+              </div>
             </div>
+
+            <SystemFlowDiagram />
           </div>
         </section>
       </main>
