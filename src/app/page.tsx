@@ -160,9 +160,11 @@ export default function DemoHubPage() {
 
               <div className="p-6 pt-6">
                 <div className="border-t border-[var(--hairline)] pt-5">
-                  <p className="mb-4 text-[12px] text-[var(--ink-muted)]">
-                    Akses terbuka tanpa login
-                  </p>
+                  <div className="mb-4 flex flex-wrap gap-2">
+                    <span className="inline-flex h-8 items-center rounded-full border border-[var(--hairline-strong)] bg-[var(--bg-stone)] px-3 text-[12px] text-[var(--ink-secondary)]">
+                      Akses terbuka tanpa login
+                    </span>
+                  </div>
                   <Link
                     href="/beranda"
                     className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--navy)] px-5 text-[14px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
