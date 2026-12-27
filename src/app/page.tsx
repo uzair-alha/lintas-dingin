@@ -125,13 +125,13 @@ export default function DemoHubPage() {
             {/* Module 1: Landing Page */}
             <article className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--hairline)] bg-white transition-colors hover:border-[var(--hairline-strong)]">
               <div>
-                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--bg-stone)]">
+                <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--navy)]">
                   <Image
-                    src="/images/fleet-showcase.jpg"
-                    alt="Barisan armada van dan truk boks berpendingin putih di hub distribusi"
+                    src="/images/preview-beranda.png"
+                    alt="Tangkapan layar asli halaman Company Profile Lintas Dingin di /beranda"
                     fill
                     sizes="(min-width: 1024px) 33vw, 100vw"
-                    className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                    className="object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                   />
                 </div>
                 <div className="p-6 pb-0">
@@ -177,13 +177,13 @@ export default function DemoHubPage() {
             {/* Module 2: Client Tracking Portal */}
             <article className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--hairline)] bg-white transition-colors hover:border-[var(--hairline-strong)]">
               <div>
-                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--bg-stone)]">
+                <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--bg-stone)]">
                   <Image
-                    src="/images/service-frozen.jpg"
-                    alt="Ruang cold-storage beku tertata rapi untuk pemantauan kargo"
+                    src="/images/preview-pantau.png"
+                    alt="Tangkapan layar asli Portal Pantau Klien menampilkan grafik kurva suhu kabin"
                     fill
                     sizes="(min-width: 1024px) 33vw, 100vw"
-                    className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                    className="object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                   />
                 </div>
                 <div className="p-6 pb-0">
@@ -230,13 +230,13 @@ export default function DemoHubPage() {
             {/* Module 3: Admin Operations Dashboard */}
             <article className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--hairline)] bg-white transition-colors hover:border-[var(--hairline-strong)]">
               <div>
-                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--bg-stone)]">
+                <div className="relative aspect-[16/10] w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--bg-stone)]">
                   <Image
-                    src="/images/service-dual.jpg"
-                    alt="Interior boks truk berpendingin dengan sekat termal dua zona"
+                    src="/images/preview-admin.png"
+                    alt="Tangkapan layar asli Dashboard Operasional Admin dengan analitik armada live"
                     fill
                     sizes="(min-width: 1024px) 33vw, 100vw"
-                    className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                    className="object-cover object-top transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                   />
                 </div>
                 <div className="p-6 pb-0">
