@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Globe, Lock, LayoutDashboard } from "lucide-react";
 import { DemoCopyPill } from "@/components/DemoCopyPill";
@@ -53,9 +54,21 @@ export default function DemoHubPage() {
       </header>
 
       <main className="flex-1">
-        {/* Maritime Navy Intro Band */}
-        <section className="bg-[var(--navy)] text-white">
-          <div className="mx-auto max-w-[1360px] px-6 py-16 md:px-10 md:py-20">
+        {/* Maritime Navy Intro Band with Hero Photography */}
+        <section className="relative overflow-hidden bg-[var(--navy)] text-white">
+          <Image
+            src="/images/hero-coldchain.jpg"
+            alt="Truk boks berpendingin putih Lintas Dingin di dermaga muat modern"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-[center_45%]"
+          />
+          <div
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0a2239]/92 via-[#0a2239]/78 to-[#0a2239]/42"
+            aria-hidden="true"
+          />
+          <div className="relative z-10 mx-auto max-w-[1360px] px-6 py-16 md:px-10 md:py-24">
             <div className="max-w-3xl">
               <h1 className="text-[40px] font-medium leading-[1.04] tracking-[-0.03em] sm:text-[56px]">
                 Lintas Dingin
@@ -63,30 +76,30 @@ export default function DemoHubPage() {
               <p className="mt-2 text-[19px] font-medium text-[var(--accent-ice)] sm:text-[22px]">
                 Sistem distribusi dan armada berpendingin B2B
               </p>
-              <p className="mt-4 max-w-2xl text-[15px] leading-[1.65] text-slate-300 sm:text-[16px]">
+              <p className="mt-4 max-w-2xl text-[15px] leading-[1.65] text-slate-200 sm:text-[16px]">
                 Pilih salah satu modul di bawah untuk meninjau keseluruhan
                 sistem Lintas Dingin secara langsung, mulai dari halaman company
                 profile publik, portal pelacakan klien privat, hingga dashboard
                 operasional admin yang terhubung ke Supabase PostgreSQL.
               </p>
 
-              <div className="mt-7 flex flex-wrap gap-2 text-[12px] text-slate-200">
-                <span className="rounded-full border border-white/15 bg-white/6 px-3.5 py-1">
+              <div className="mt-7 flex flex-wrap gap-2 text-[12px] text-slate-100">
+                <span className="rounded-full border border-white/20 bg-white/10 px-3.5 py-1 backdrop-blur-sm">
                   Next.js 16
                 </span>
-                <span className="rounded-full border border-white/15 bg-white/6 px-3.5 py-1">
+                <span className="rounded-full border border-white/20 bg-white/10 px-3.5 py-1 backdrop-blur-sm">
                   React 19
                 </span>
-                <span className="rounded-full border border-white/15 bg-white/6 px-3.5 py-1">
+                <span className="rounded-full border border-white/20 bg-white/10 px-3.5 py-1 backdrop-blur-sm">
                   TypeScript
                 </span>
-                <span className="rounded-full border border-white/15 bg-white/6 px-3.5 py-1">
+                <span className="rounded-full border border-white/20 bg-white/10 px-3.5 py-1 backdrop-blur-sm">
                   Tailwind CSS
                 </span>
-                <span className="rounded-full border border-white/15 bg-white/6 px-3.5 py-1">
+                <span className="rounded-full border border-white/20 bg-white/10 px-3.5 py-1 backdrop-blur-sm">
                   Supabase PostgreSQL
                 </span>
-                <span className="rounded-full border border-white/15 bg-white/6 px-3.5 py-1">
+                <span className="rounded-full border border-white/20 bg-white/10 px-3.5 py-1 backdrop-blur-sm">
                   RLS & RPC Locking
                 </span>
               </div>
@@ -110,120 +123,159 @@ export default function DemoHubPage() {
 
           <div className="mt-10 grid gap-6 lg:grid-cols-3">
             {/* Module 1: Landing Page */}
-            <article className="flex flex-col justify-between rounded-xl border border-[var(--hairline)] bg-white p-7 transition-colors hover:border-[var(--hairline-strong)]">
+            <article className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--hairline)] bg-white transition-colors hover:border-[var(--hairline-strong)]">
               <div>
-                <div className="flex items-center justify-between gap-3">
-                  <Globe
-                    size={20}
-                    strokeWidth={1.5}
-                    className="text-[var(--accent)]"
+                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--bg-stone)]">
+                  <Image
+                    src="/images/fleet-showcase.jpg"
+                    alt="Barisan armada van dan truk boks berpendingin putih di hub distribusi"
+                    fill
+                    sizes="(min-width: 1024px) 33vw, 100vw"
+                    className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                   />
-                  <span className="rounded-full bg-[var(--bg-stone)] px-3 py-1 text-[12px] font-medium text-[var(--ink-secondary)]">
-                    Publik · /beranda
-                  </span>
                 </div>
+                <div className="p-6 pb-0">
+                  <div className="flex items-center justify-between gap-3">
+                    <Globe
+                      size={18}
+                      strokeWidth={1.5}
+                      className="text-[var(--accent)]"
+                    />
+                    <span className="rounded-full bg-[var(--bg-stone)] px-3 py-1 text-[12px] font-medium text-[var(--ink-secondary)]">
+                      Publik · /beranda
+                    </span>
+                  </div>
 
-                <h3 className="mt-6 text-[22px] font-medium tracking-[-0.02em] text-[var(--ink)]">
-                  Company Profile & Penawaran
-                </h3>
-                <p className="mt-2.5 text-[14px] leading-[1.65] text-[var(--ink-secondary)]">
-                  Halaman depan bergaya editorial untuk calon klien B2B. Memuat
-                  hero sinematik, layanan asimetris, simulasi suhu reaktif,
-                  katalog armada, koridor rute, serta formulir penawaran yang
-                  tersimpan langsung ke database.
-                </p>
+                  <h3 className="mt-4 text-[21px] font-medium tracking-[-0.02em] text-[var(--ink)]">
+                    Company Profile & Penawaran
+                  </h3>
+                  <p className="mt-2 text-[14px] leading-[1.65] text-[var(--ink-secondary)]">
+                    Halaman depan bergaya editorial untuk calon klien B2B. Memuat
+                    hero sinematik, layanan asimetris, simulasi suhu reaktif,
+                    katalog armada, koridor rute, serta formulir penawaran yang
+                    tersimpan langsung ke database.
+                  </p>
+                </div>
               </div>
 
-              <div className="mt-8 border-t border-[var(--hairline)] pt-5">
-                <p className="mb-4 text-[12px] text-[var(--ink-muted)]">
-                  Akses terbuka tanpa login
-                </p>
-                <Link
-                  href="/beranda"
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--navy)] px-5 text-[14px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
-                >
-                  <span>Buka company profile</span>
-                  <ArrowRight size={15} strokeWidth={1.6} />
-                </Link>
+              <div className="p-6 pt-6">
+                <div className="border-t border-[var(--hairline)] pt-5">
+                  <p className="mb-4 text-[12px] text-[var(--ink-muted)]">
+                    Akses terbuka tanpa login
+                  </p>
+                  <Link
+                    href="/beranda"
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--navy)] px-5 text-[14px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
+                  >
+                    <span>Buka company profile</span>
+                    <ArrowRight size={15} strokeWidth={1.6} />
+                  </Link>
+                </div>
               </div>
             </article>
 
             {/* Module 2: Client Tracking Portal */}
-            <article className="flex flex-col justify-between rounded-xl border border-[var(--hairline)] bg-white p-7 transition-colors hover:border-[var(--hairline-strong)]">
+            <article className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--hairline)] bg-white transition-colors hover:border-[var(--hairline-strong)]">
               <div>
-                <div className="flex items-center justify-between gap-3">
-                  <Lock
-                    size={20}
-                    strokeWidth={1.5}
-                    className="text-[var(--accent)]"
+                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--bg-stone)]">
+                  <Image
+                    src="/images/service-frozen.jpg"
+                    alt="Ruang cold-storage beku tertata rapi untuk pemantauan kargo"
+                    fill
+                    sizes="(min-width: 1024px) 33vw, 100vw"
+                    className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                   />
-                  <span className="rounded-full bg-[var(--bg-stone)] px-3 py-1 text-[12px] font-medium text-[var(--ink-secondary)]">
-                    Privat · /pantau
-                  </span>
                 </div>
+                <div className="p-6 pb-0">
+                  <div className="flex items-center justify-between gap-3">
+                    <Lock
+                      size={18}
+                      strokeWidth={1.5}
+                      className="text-[var(--accent)]"
+                    />
+                    <span className="rounded-full bg-[var(--bg-stone)] px-3 py-1 text-[12px] font-medium text-[var(--ink-secondary)]">
+                      Privat · /pantau
+                    </span>
+                  </div>
 
-                <h3 className="mt-6 text-[22px] font-medium tracking-[-0.02em] text-[var(--ink)]">
-                  Portal Pantau Klien
-                </h3>
-                <p className="mt-2.5 text-[14px] leading-[1.65] text-[var(--ink-secondary)]">
-                  Portal pelacakan terlindungi kode akses 6 karakter per
-                  pengiriman. Menampilkan timeline 4 tahap, meter kapasitas
-                  armada, grafik kurva suhu interaktif, dan ringkasan bukti
-                  serah terima (POD).
-                </p>
+                  <h3 className="mt-4 text-[21px] font-medium tracking-[-0.02em] text-[var(--ink)]">
+                    Portal Pantau Klien
+                  </h3>
+                  <p className="mt-2 text-[14px] leading-[1.65] text-[var(--ink-secondary)]">
+                    Portal pelacakan terlindungi kode akses 6 karakter per
+                    pengiriman. Menampilkan timeline 4 tahap, meter kapasitas
+                    armada, grafik kurva suhu interaktif, dan ringkasan bukti
+                    serah terima (POD).
+                  </p>
+                </div>
               </div>
 
-              <div className="mt-8 border-t border-[var(--hairline)] pt-5">
-                <div className="mb-4 flex flex-wrap gap-2">
-                  <DemoCopyPill label="Kode" value="LD-2026-0041" />
-                  <DemoCopyPill label="Akses" value="LD419X" />
+              <div className="p-6 pt-6">
+                <div className="border-t border-[var(--hairline)] pt-5">
+                  <div className="mb-4 flex flex-wrap gap-2">
+                    <DemoCopyPill label="Kode" value="LD-2026-0041" />
+                    <DemoCopyPill label="Akses" value="LD419X" />
+                  </div>
+                  <Link
+                    href="/pantau"
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--navy)] px-5 text-[14px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
+                  >
+                    <span>Buka portal pantau</span>
+                    <ArrowRight size={15} strokeWidth={1.6} />
+                  </Link>
                 </div>
-                <Link
-                  href="/pantau"
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--navy)] px-5 text-[14px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
-                >
-                  <span>Buka portal pantau</span>
-                  <ArrowRight size={15} strokeWidth={1.6} />
-                </Link>
               </div>
             </article>
 
             {/* Module 3: Admin Operations Dashboard */}
-            <article className="flex flex-col justify-between rounded-xl border border-[var(--hairline)] bg-white p-7 transition-colors hover:border-[var(--hairline-strong)]">
+            <article className="group flex flex-col justify-between overflow-hidden rounded-xl border border-[var(--hairline)] bg-white transition-colors hover:border-[var(--hairline-strong)]">
               <div>
-                <div className="flex items-center justify-between gap-3">
-                  <LayoutDashboard
-                    size={20}
-                    strokeWidth={1.5}
-                    className="text-[var(--accent)]"
+                <div className="relative aspect-[16/9] w-full overflow-hidden border-b border-[var(--hairline)] bg-[var(--bg-stone)]">
+                  <Image
+                    src="/images/service-dual.jpg"
+                    alt="Interior boks truk berpendingin dengan sekat termal dua zona"
+                    fill
+                    sizes="(min-width: 1024px) 33vw, 100vw"
+                    className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
                   />
-                  <span className="rounded-full bg-[var(--bg-stone)] px-3 py-1 text-[12px] font-medium text-[var(--ink-secondary)]">
-                    Internal · /admin
-                  </span>
                 </div>
+                <div className="p-6 pb-0">
+                  <div className="flex items-center justify-between gap-3">
+                    <LayoutDashboard
+                      size={18}
+                      strokeWidth={1.5}
+                      className="text-[var(--accent)]"
+                    />
+                    <span className="rounded-full bg-[var(--bg-stone)] px-3 py-1 text-[12px] font-medium text-[var(--ink-secondary)]">
+                      Internal · /admin
+                    </span>
+                  </div>
 
-                <h3 className="mt-6 text-[22px] font-medium tracking-[-0.02em] text-[var(--ink)]">
-                  Dashboard Operasional Admin
-                </h3>
-                <p className="mt-2.5 text-[14px] leading-[1.65] text-[var(--ink-secondary)]">
-                  Pusat kendali dispatch berproteksi PIN dengan analitik live,
-                  manajemen penawaran, kunci otomatis armada perawatan dan
-                  supir bertugas, pencatatan suhu, serta pesan WhatsApp dan
-                  email siap kirim.
-                </p>
+                  <h3 className="mt-4 text-[21px] font-medium tracking-[-0.02em] text-[var(--ink)]">
+                    Dashboard Operasional Admin
+                  </h3>
+                  <p className="mt-2 text-[14px] leading-[1.65] text-[var(--ink-secondary)]">
+                    Pusat kendali dispatch berproteksi PIN dengan analitik live,
+                    manajemen penawaran, kunci otomatis armada perawatan dan
+                    supir bertugas, pencatatan suhu, serta pesan WhatsApp dan
+                    email siap kirim.
+                  </p>
+                </div>
               </div>
 
-              <div className="mt-8 border-t border-[var(--hairline)] pt-5">
-                <div className="mb-4 flex flex-wrap gap-2">
-                  <DemoCopyPill label="PIN demo" value="202604" />
+              <div className="p-6 pt-6">
+                <div className="border-t border-[var(--hairline)] pt-5">
+                  <div className="mb-4 flex flex-wrap gap-2">
+                    <DemoCopyPill label="PIN demo" value="202604" />
+                  </div>
+                  <Link
+                    href="/admin"
+                    className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--navy)] px-5 text-[14px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
+                  >
+                    <span>Buka dashboard admin</span>
+                    <ArrowRight size={15} strokeWidth={1.6} />
+                  </Link>
                 </div>
-                <Link
-                  href="/admin"
-                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--navy)] px-5 text-[14px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
-                >
-                  <span>Buka dashboard admin</span>
-                  <ArrowRight size={15} strokeWidth={1.6} />
-                </Link>
               </div>
             </article>
           </div>
