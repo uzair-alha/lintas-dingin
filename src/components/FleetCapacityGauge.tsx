@@ -4,32 +4,60 @@ import type { PublicFleetSummary } from "@/types/coldchain";
 
 interface FleetCapacityGaugeProps {
   fleet: PublicFleetSummary;
+  driverName?: string | null;
+  coDriverName?: string | null;
 }
 
 const MAX_CAPACITY_KG = 8000;
 const MAX_VOLUME_M3 = 32;
 const MAX_PALLETS = 14;
 
-export function FleetCapacityGauge({ fleet }: FleetCapacityGaugeProps) {
-  const weightPct = Math.min(100, Math.round((fleet.capacityKg / MAX_CAPACITY_KG) * 100));
-  const volumePct = Math.min(100, Math.round((fleet.volumeM3 / MAX_VOLUME_M3) * 100));
-  const palletPct = Math.min(100, Math.round((fleet.palletCapacity / MAX_PALLETS) * 100));
+function formatCompactKg(kg: number): string {
+  if (kg >= 1000) {
+    const tons = kg / 1000;
+    return `${Number.isInteger(tons) ? tons : tons.toFixed(1)}t`;
+  }
+  return `${kg} kg`;
+}
 
-  const metrics = [
+export function FleetCapacityGauge({
+  fleet,
+  driverName,
+  coDriverName,
+}: FleetCapacityGaugeProps) {
+  const weightPct = Math.min(
+    100,
+    Math.round((fleet.capacityKg / MAX_CAPACITY_KG) * 100),
+  );
+  const volumePct = Math.min(
+    100,
+    Math.round((fleet.volumeM3 / MAX_VOLUME_M3) * 100),
+  );
+  const palletPct = Math.min(
+    100,
+    Math.round((fleet.palletCapacity / MAX_PALLETS) * 100),
+  );
+
+  const hasDrivers = Boolean(driverName || coDriverName);
+
+  const verticalMetrics = [
     {
-      label: "Kapasitas berat",
-      value: `${new Intl.NumberFormat("id-ID").format(fleet.capacityKg)} kg`,
+      label: "Berat",
+      value: formatCompactKg(fleet.capacityKg),
       pct: weightPct,
+      title: `Kapasitas berat: ${new Intl.NumberFormat("id-ID").format(fleet.capacityKg)} kg`,
     },
     {
-      label: "Volume kabin",
+      label: "Volume",
       value: `${fleet.volumeM3} m³`,
       pct: volumePct,
+      title: `Volume kabin: ${fleet.volumeM3} m³`,
     },
     {
-      label: "Kapasitas palet",
-      value: `${fleet.palletCapacity} palet`,
+      label: "Palet",
+      value: `${fleet.palletCapacity}`,
       pct: palletPct,
+      title: `Kapasitas palet: ${fleet.palletCapacity} palet`,
     },
   ];
 
@@ -49,23 +77,77 @@ export function FleetCapacityGauge({ fleet }: FleetCapacityGaugeProps) {
         </span>
       </div>
 
-      <div className="mt-5 space-y-3.5 border-t border-[var(--hairline)] pt-4">
-        {metrics.map((m) => (
-          <div key={m.label}>
-            <div className="flex items-center justify-between text-[13px]">
-              <span className="text-[var(--ink-secondary)]">{m.label}</span>
-              <span className="font-medium text-[var(--ink)] tabular-nums">
-                {m.value}
-              </span>
+      <div className="mt-5 border-t border-[var(--hairline)] pt-4">
+        {hasDrivers ? (
+          <div className="grid items-center gap-5 sm:grid-cols-12">
+            {/* Left: Assigned driver pair */}
+            <div className="space-y-3 sm:col-span-6">
+              <div>
+                <p className="text-[12px] text-[var(--ink-muted)]">
+                  Supir Utama
+                </p>
+                <p className="mt-0.5 text-[14px] font-medium text-[var(--ink)]">
+                  {driverName ?? "Menunggu penugasan"}
+                </p>
+              </div>
+              <div>
+                <p className="text-[12px] text-[var(--ink-muted)]">
+                  Supir Pengganti
+                </p>
+                <p className="mt-0.5 text-[14px] font-medium text-[var(--ink)]">
+                  {coDriverName ?? "Menunggu penugasan"}
+                </p>
+              </div>
             </div>
-            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--hairline)]">
-              <div
-                className="h-1.5 rounded-full bg-[var(--navy)] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                style={{ width: `${Math.max(10, m.pct)}%` }}
-              />
+
+            {/* Right: 3 vertical capacity bars */}
+            <div className="grid grid-cols-3 gap-3 border-t border-[var(--hairline)] pt-4 text-center sm:col-span-6 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5">
+              {verticalMetrics.map((m) => (
+                <div
+                  key={m.label}
+                  title={m.title}
+                  className="flex flex-col items-center"
+                >
+                  <span className="text-[12px] font-semibold text-[var(--ink)] tabular-nums">
+                    {m.value}
+                  </span>
+                  <div className="my-2 flex h-14 w-2.5 items-end overflow-hidden rounded-full bg-[var(--hairline)]">
+                    <div
+                      className="w-full rounded-full bg-[var(--navy)] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      style={{ height: `${Math.max(12, m.pct)}%` }}
+                    />
+                  </div>
+                  <span className="text-[11.5px] text-[var(--ink-secondary)]">
+                    {m.label}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
-        ))}
+        ) : (
+          <div className="grid grid-cols-3 gap-4 text-center">
+            {verticalMetrics.map((m) => (
+              <div
+                key={m.label}
+                title={m.title}
+                className="flex flex-col items-center"
+              >
+                <span className="text-[13px] font-semibold text-[var(--ink)] tabular-nums">
+                  {m.value}
+                </span>
+                <div className="my-2 flex h-14 w-2.5 items-end overflow-hidden rounded-full bg-[var(--hairline)]">
+                  <div
+                    className="w-full rounded-full bg-[var(--navy)] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    style={{ height: `${Math.max(12, m.pct)}%` }}
+                  />
+                </div>
+                <span className="text-[12px] text-[var(--ink-secondary)]">
+                  {m.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

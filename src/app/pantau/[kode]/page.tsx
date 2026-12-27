@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { ArrowLeft, Lock, ShieldCheck, SearchX } from "lucide-react";
+import { Lock, SearchX } from "lucide-react";
 import { PortalNavbar } from "@/components/PortalNavbar";
 import { TrackingSearchForm } from "@/components/TrackingSearchForm";
 import { TrackingDetailView } from "@/components/TrackingDetailView";
@@ -53,36 +53,41 @@ async function TrackingLookup({
 
   if (!validFormat || !isClientAllowed) {
     return (
-      <div className="mx-auto max-w-2xl rounded-xl border border-[var(--hairline)] bg-white p-7 sm:p-10">
-        <div className="flex items-start gap-3.5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--navy)] text-white">
-            <Lock size={18} strokeWidth={1.5} />
-          </span>
-          <div>
-            <h1 className="text-[24px] font-medium tracking-[-0.02em] text-[var(--ink)]">
-              Verifikasi kode akses diperlukan
-            </h1>
-            <p className="mt-2 text-[14px] leading-[1.6] text-[var(--ink-secondary)]">
-              Data pengiriman{" "}
-              <span className="font-semibold text-[var(--ink)] tabular-nums">
-                {normalizedCode || "-"}
-              </span>{" "}
-              dilindungi untuk menjaga kerahasiaan muatan tiap perusahaan.
-              Masukkan kode akses klien yang tercantum pada pesan konfirmasi
-              setelah penawaran disetujui.
-            </p>
+      <>
+        <PortalNavbar activePath="/pantau" />
+        <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 py-8 md:px-10 md:py-10">
+          <div className="mx-auto max-w-2xl rounded-xl border border-[var(--hairline)] bg-white p-7 sm:p-10">
+            <div className="flex items-start gap-3.5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--navy)] text-white">
+                <Lock size={18} strokeWidth={1.5} />
+              </span>
+              <div>
+                <h1 className="text-[24px] font-medium tracking-[-0.02em] text-[var(--ink)]">
+                  Verifikasi kode akses diperlukan
+                </h1>
+                <p className="mt-2 text-[14px] leading-[1.6] text-[var(--ink-secondary)]">
+                  Data pengiriman{" "}
+                  <span className="font-semibold text-[var(--ink)] tabular-nums">
+                    {normalizedCode || "-"}
+                  </span>{" "}
+                  dilindungi untuk menjaga kerahasiaan muatan tiap perusahaan.
+                  Masukkan kode akses klien yang tercantum pada pesan konfirmasi
+                  setelah penawaran disetujui.
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-7">
+              <TrackingSearchForm initialCode={normalizedCode} compact />
+            </div>
+
+            <div className="mt-7 border-t border-[var(--hairline)] pt-5 text-[13px] text-[var(--ink-secondary)]">
+              Belum menerima kode akses? Pastikan permintaan penawaran Anda sudah
+              disetujui oleh tim operasional Lintas Dingin.
+            </div>
           </div>
-        </div>
-
-        <div className="mt-7">
-          <TrackingSearchForm initialCode={normalizedCode} compact />
-        </div>
-
-        <div className="mt-7 border-t border-[var(--hairline)] pt-5 text-[13px] text-[var(--ink-secondary)]">
-          Belum menerima kode akses? Pastikan permintaan penawaran Anda sudah
-          disetujui oleh tim operasional Lintas Dingin.
-        </div>
-      </div>
+        </main>
+      </>
     );
   }
 
@@ -90,45 +95,40 @@ async function TrackingLookup({
 
   if (!shipment) {
     return (
-      <div className="mx-auto max-w-2xl rounded-xl border border-[var(--hairline)] bg-white p-7 sm:p-10">
-        <div className="flex items-start gap-3.5">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--bg-stone)] text-[var(--ink-secondary)]">
-            <SearchX size={19} strokeWidth={1.5} />
-          </span>
-          <div>
-            <h1 className="text-[24px] font-medium tracking-[-0.02em] text-[var(--ink)]">
-              Kode pengiriman tidak ditemukan
-            </h1>
-            <p className="mt-2 text-[14px] leading-[1.6] text-[var(--ink-secondary)]">
-              Data untuk kode{" "}
-              <span className="font-semibold text-[var(--ink)] tabular-nums">
-                {normalizedCode}
-              </span>{" "}
-              tidak tersedia di sistem kami.
-            </p>
+      <>
+        <PortalNavbar activePath="/pantau" />
+        <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 py-8 md:px-10 md:py-10">
+          <div className="mx-auto max-w-2xl rounded-xl border border-[var(--hairline)] bg-white p-7 sm:p-10">
+            <div className="flex items-start gap-3.5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--bg-stone)] text-[var(--ink-secondary)]">
+                <SearchX size={19} strokeWidth={1.5} />
+              </span>
+              <div>
+                <h1 className="text-[24px] font-medium tracking-[-0.02em] text-[var(--ink)]">
+                  Kode pengiriman tidak ditemukan
+                </h1>
+                <p className="mt-2 text-[14px] leading-[1.6] text-[var(--ink-secondary)]">
+                  Data untuk kode{" "}
+                  <span className="font-semibold text-[var(--ink)] tabular-nums">
+                    {normalizedCode}
+                  </span>{" "}
+                  tidak tersedia di sistem kami.
+                </p>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        </main>
+      </>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--hairline)] bg-white px-5 py-3.5">
-        <div className="inline-flex items-center gap-2 text-[13px] text-[var(--ink-secondary)]">
-          <ShieldCheck
-            size={16}
-            strokeWidth={1.5}
-            className="text-[#16a34a]"
-          />
-          <span>Sesi akses privat terverifikasi untuk pengiriman ini</span>
-        </div>
-
-        <ClientLogoutButton />
-      </div>
-
-      <TrackingDetailView shipment={shipment} />
-    </div>
+    <>
+      <PortalNavbar activePath="/pantau" rightSlot={<ClientLogoutButton />} />
+      <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 py-8 md:px-10 md:py-10">
+        <TrackingDetailView shipment={shipment} />
+      </main>
+    </>
   );
 }
 
@@ -139,23 +139,18 @@ export default function TrackingDetailPage({
 }) {
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg-stone)] text-[var(--ink)]">
-      <PortalNavbar activePath="/pantau" />
-
-      <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 py-8 md:px-10 md:py-10">
-        <div className="mb-6">
-          <Link
-            href="/pantau"
-            className="inline-flex items-center gap-1.5 text-[14px] text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink)]"
-          >
-            <ArrowLeft size={16} strokeWidth={1.5} />
-            <span>Kembali ke halaman masuk pantau</span>
-          </Link>
-        </div>
-
-        <Suspense fallback={<TrackingSkeleton />}>
-          <TrackingLookup params={params} />
-        </Suspense>
-      </main>
+      <Suspense
+        fallback={
+          <>
+            <PortalNavbar activePath="/pantau" />
+            <main className="mx-auto w-full max-w-[1360px] flex-1 px-6 py-8 md:px-10 md:py-10">
+              <TrackingSkeleton />
+            </main>
+          </>
+        }
+      >
+        <TrackingLookup params={params} />
+      </Suspense>
 
       <footer className="border-t border-[var(--hairline)] bg-white">
         <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-6 py-6 text-[13px] text-[var(--ink-muted)] md:px-10">

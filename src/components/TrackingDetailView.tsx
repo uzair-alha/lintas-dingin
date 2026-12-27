@@ -1,16 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   Check,
   Copy,
   Clock,
   AlertCircle,
   Info,
+  FileDown,
+  Snowflake,
+  Package,
+  Truck,
+  FileCheck2,
 } from "lucide-react";
 import { CORRIDOR_ROUTES } from "@/data/coldchain";
 import { FleetCapacityGauge } from "@/components/FleetCapacityGauge";
 import { TemperatureTrendChart } from "@/components/TemperatureTrendChart";
+import { FeedbackCardForm } from "@/components/FeedbackCardForm";
+import { FloatingChatButton } from "@/components/FloatingChatButton";
+import { downloadShipmentAuditPdf } from "@/lib/pdf/audit-report";
 import {
   SHIPMENT_STAGES,
   type PublicShipmentTracking,
@@ -21,6 +29,13 @@ import {
 interface TrackingDetailViewProps {
   shipment: PublicShipmentTracking;
 }
+
+const STAGE_ICONS = {
+  "Pra-pendinginan": Snowflake,
+  Muat: Package,
+  "Dalam transit": Truck,
+  "Serah terima": FileCheck2,
+} as const;
 
 const STAGE_DESCRIPTIONS: Record<ShipmentStage, string> = {
   "Pra-pendinginan": "Kabin diturunkan hingga suhu target sebelum muat.",
@@ -88,8 +103,60 @@ function getStatusBadgeClasses(status: ShipmentStatus): string {
   }
 }
 
+function getHeaderSurfaceClasses(status: ShipmentStatus): string {
+  switch (status) {
+    case "Selesai":
+      return "border-[var(--hairline)] bg-gradient-to-r from-[#f0fdf4] via-white to-white";
+    case "Ditolak":
+      return "border-[var(--hairline)] bg-gradient-to-r from-[#fef2f2] via-white to-white";
+    case "Disetujui":
+    case "Menunggu tinjauan":
+    default:
+      return "border-[var(--hairline)] bg-gradient-to-r from-[#f0f9ff] via-white to-white";
+  }
+}
+
+function getTimelineBackgroundStyle(
+  status: ShipmentStatus,
+  activeStageIndex: number,
+): CSSProperties {
+  if (status === "Selesai") {
+    return {
+      background:
+        "linear-gradient(90deg, #f0fdf4 0%, #f7fef9 100%)",
+    };
+  }
+  if (status === "Ditolak") {
+    return {
+      background:
+        "linear-gradient(90deg, #fef2f2 0%, #ffffff 70%)",
+    };
+  }
+  if (status === "Disetujui" && activeStageIndex >= 0) {
+    // 0 -> 25%, 1 -> 50%, 2 -> 75%, 3 -> 100%
+    const pct = Math.min(100, (activeStageIndex + 1) * 25);
+    const fadeEnd = Math.min(100, pct + 14);
+    return {
+      background: `linear-gradient(90deg, #f0f9ff 0%, #f5fbff ${pct}%, #ffffff ${fadeEnd}%)`,
+    };
+  }
+  return {
+    background:
+      "linear-gradient(90deg, #f0f9ff 0%, #ffffff 45%)",
+  };
+}
+
 export function TrackingDetailView({ shipment }: TrackingDetailViewProps) {
   const [copied, setCopied] = useState(false);
+  const initialUnreadCount = (shipment.messages ?? []).filter(
+    (m) =>
+      (m.senderRole === "driver" ||
+        m.senderRole === "co_driver" ||
+        m.senderRole === "admin") &&
+      !m.isRead &&
+      !m.isDeleted,
+  ).length;
+  const assignments = shipment.assignments ?? [];
 
   const corridor = CORRIDOR_ROUTES.find(
     (item) => item.code === shipment.routeCode,
@@ -142,72 +209,63 @@ export function TrackingDetailView({ shipment }: TrackingDetailViewProps) {
 
   return (
     <div className="space-y-6">
-      {/* Header summary card */}
-      <section className="rounded-xl border border-[var(--hairline)] bg-white p-6 sm:p-8">
+      {/* Header summary card (soft status-aware tint) */}
+      <section
+        className={`rounded-xl border p-6 sm:p-8 ${getHeaderSurfaceClasses(shipment.status)}`}
+      >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="text-[28px] font-semibold tracking-[-0.025em] text-[var(--ink)] sm:text-[34px] tabular-nums">
                 {shipment.trackingCode}
               </h1>
-              <button
-                type="button"
-                onClick={handleCopyCode}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/70 px-3 text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-stone)] hover:text-[var(--ink)]"
+              <span
+                className={`inline-flex items-center rounded-full border px-3 py-0.5 text-[12px] font-medium ${getStatusBadgeClasses(shipment.status)}`}
               >
-                {copied ? (
-                  <>
-                    <Check
-                      size={14}
-                      strokeWidth={1.6}
-                      className="text-[#16a34a]"
-                    />
-                    <span>Tersalin</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy size={14} strokeWidth={1.5} />
-                    <span>Salin kode</span>
-                  </>
-                )}
-              </button>
+                {shipment.status}
+              </span>
             </div>
-            <p className="mt-2 text-[17px] font-medium text-[var(--ink)]">
+            <p className="mt-1.5 text-[17px] font-medium text-[var(--ink)]">
               {shipment.companyName}
             </p>
+            <p className="mt-1 text-[13px] text-[var(--ink-muted)] tabular-nums">
+              {corridor
+                ? `${corridor.origin} ke ${corridor.destination}`
+                : corridorLabel}{" "}
+              · Dibuat {formatWibDateTime(shipment.createdAt)}
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center rounded-full border border-[var(--hairline-strong)] bg-[var(--bg-stone)] px-3.5 py-1 text-[13px] font-medium text-[var(--ink)] tabular-nums">
-              {shipment.routeCode}
-            </span>
-            <span className="inline-flex items-center rounded-full border border-[#0284c7]/25 bg-[#0284c7]/8 px-3.5 py-1 text-[13px] font-medium text-[var(--accent)]">
-              {shipment.tempClass}
-            </span>
-            <span
-              className={`inline-flex items-center rounded-full border px-3.5 py-1 text-[13px] font-medium ${getStatusBadgeClasses(shipment.status)}`}
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleCopyCode}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/70 px-3.5 text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-stone)] hover:text-[var(--ink)]"
             >
-              {shipment.status}
-            </span>
-          </div>
-        </div>
-
-        <div className="mt-6 grid gap-4 border-t border-[var(--hairline)] pt-5 text-[13px] sm:grid-cols-3">
-          <div>
-            <p className="text-[var(--ink-muted)]">Koridor rute</p>
-            <p className="mt-1 font-medium text-[var(--ink)]">{corridorLabel}</p>
-          </div>
-          <div>
-            <p className="text-[var(--ink-muted)]">Tahap operasional</p>
-            <p className="mt-1 font-medium text-[var(--ink)]">
-              {shipment.stage ?? "Belum dijadwalkan"}
-            </p>
-          </div>
-          <div>
-            <p className="text-[var(--ink-muted)]">Dibuat pada</p>
-            <p className="mt-1 font-medium text-[var(--ink)] tabular-nums">
-              {formatWibDateTime(shipment.createdAt)}
-            </p>
+              {copied ? (
+                <>
+                  <Check
+                    size={14}
+                    strokeWidth={1.6}
+                    className="text-[#16a34a]"
+                  />
+                  <span>Tersalin</span>
+                </>
+              ) : (
+                <>
+                  <Copy size={14} strokeWidth={1.5} />
+                  <span>Salin kode</span>
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => downloadShipmentAuditPdf(shipment)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--navy)] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
+            >
+              <FileDown size={14} strokeWidth={1.6} />
+              <span>Unduh PDF</span>
+            </button>
           </div>
         </div>
       </section>
@@ -263,24 +321,16 @@ export function TrackingDetailView({ shipment }: TrackingDetailViewProps) {
         </section>
       )}
 
-      {/* 4-stage operational timeline */}
-      <section className="rounded-xl border border-[var(--hairline)] bg-white p-6 sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[18px] font-medium tracking-[-0.015em] text-[var(--ink)]">
-            Tahapan operasional pengiriman
-          </h2>
-          <p className="text-[13px] text-[var(--ink-muted)]">
-            {isCompleted
-              ? "Seluruh 4 tahap selesai"
-              : isApproved && shipment.stage
-                ? `Tahap aktif: ${shipment.stage}`
-                : isPending
-                  ? "Menunggu persetujuan jadwal"
-                  : "Penjadwalan dihentikan"}
-          </p>
-        </div>
+      {/* 4-stage operational timeline (background fills smoothly with stage progress) */}
+      <section
+        className="rounded-xl border border-[var(--hairline)] p-6 transition-all duration-700 sm:p-8"
+        style={getTimelineBackgroundStyle(shipment.status, activeStageIndex)}
+      >
+        <h2 className="text-[18px] font-medium tracking-[-0.015em] text-[var(--ink)]">
+          Tahapan operasional pengiriman
+        </h2>
 
-        <ol className="mt-8 grid gap-8 border-t border-[var(--hairline)] pt-7 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="mt-7 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {SHIPMENT_STAGES.map((stageName, idx) => {
             const state = isCompleted
               ? "completed"
@@ -291,51 +341,62 @@ export function TrackingDetailView({ shipment }: TrackingDetailViewProps) {
                     ? "active"
                     : "upcoming"
                 : "upcoming";
+            const StageIcon = STAGE_ICONS[stageName];
 
             return (
-              <li
-                key={stageName}
-                className={`border-t-2 pt-4 ${
-                  state === "completed"
-                    ? "border-[#16a34a]"
-                    : state === "active"
-                      ? "border-[var(--accent)]"
-                      : "border-[var(--hairline)]"
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
+              <li key={stageName}>
+                <div className="mb-3 flex items-center gap-2.5">
                   <span
-                    className={`text-[13px] font-medium tabular-nums ${
+                    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
                       state === "completed"
-                        ? "text-[#16a34a]"
+                        ? "bg-[#16a34a] text-white"
                         : state === "active"
-                          ? "text-[var(--accent)]"
-                          : "text-[var(--ink-muted)]"
+                          ? "frost-circle text-white"
+                          : "border border-[var(--hairline-strong)] bg-[var(--bg-stone)] text-[var(--ink-muted)]"
                     }`}
                   >
-                    0{idx + 1}
+                    {state === "completed" ? (
+                      <Check size={16} strokeWidth={2} />
+                    ) : (
+                      <StageIcon size={16} strokeWidth={1.7} />
+                    )}
                   </span>
-                  <span
-                    className={`text-[12px] font-medium ${
+                  <div
+                    className={`h-0.5 flex-1 rounded-full ${
                       state === "completed"
-                        ? "text-[#16a34a]"
+                        ? "bg-[#16a34a]"
                         : state === "active"
-                          ? "text-[var(--accent)]"
-                          : "text-[var(--ink-muted)]"
+                          ? "frost-line"
+                          : "bg-[var(--hairline)]"
                     }`}
-                  >
-                    {state === "completed"
-                      ? "Selesai"
-                      : state === "active"
-                        ? "Berlangsung"
-                        : "Menunggu"}
-                  </span>
+                  />
                 </div>
 
-                <h3 className="mt-3 text-[16px] font-medium text-[var(--ink)]">
+                <h3
+                  className={`text-[15px] font-medium ${
+                    state === "upcoming"
+                      ? "text-[var(--ink-secondary)]"
+                      : "text-[var(--ink)]"
+                  }`}
+                >
                   {stageName}
                 </h3>
-                <p className="mt-1.5 text-[13px] leading-[1.6] text-[var(--ink-secondary)]">
+                <p
+                  className={`mt-0.5 text-[12px] font-medium ${
+                    state === "completed"
+                      ? "text-[#16a34a]"
+                      : state === "active"
+                        ? "text-[var(--accent)]"
+                        : "text-[var(--ink-muted)]"
+                  }`}
+                >
+                  {state === "completed"
+                    ? "Selesai"
+                    : state === "active"
+                      ? "Berlangsung"
+                      : "Menunggu"}
+                </p>
+                <p className="mt-1.5 text-[13px] leading-[1.55] text-[var(--ink-secondary)]">
                   {STAGE_DESCRIPTIONS[stageName]}
                 </p>
               </li>
@@ -347,42 +408,34 @@ export function TrackingDetailView({ shipment }: TrackingDetailViewProps) {
       {/* Fleet assignment, schedule, tariff & cargo specifications */}
       <div className="grid gap-6 lg:grid-cols-12">
         <section className="rounded-xl border border-[var(--hairline)] bg-white p-6 sm:p-8 lg:col-span-7">
-          <h2 className="text-[18px] font-medium tracking-[-0.015em] text-[var(--ink)]">
-            Penugasan armada dan jadwal
-          </h2>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-[18px] font-medium tracking-[-0.015em] text-[var(--ink)]">
+              Penugasan armada
+            </h2>
+            {assignments.length > 0 && (
+              <span className="text-[13px] text-[var(--ink-muted)] tabular-nums">
+                {assignments.length} armada · {assignments.length * 2} supir
+              </span>
+            )}
+          </div>
 
           {shipment.fleetUnit ? (
-            <div className="mt-6 space-y-6">
-              <FleetCapacityGauge fleet={shipment.fleetUnit} />
-
-              <dl className="divide-y divide-[var(--hairline)] border-y border-[var(--hairline)] text-[14px]">
-                <div className="flex flex-wrap justify-between gap-3 py-3.5">
-                  <dt className="text-[var(--ink-muted)]">Supir bertugas</dt>
-                  <dd className="font-medium text-[var(--ink)]">
-                    {shipment.driverName ?? "Menunggu penugasan"}
-                  </dd>
-                </div>
-                <div className="flex flex-wrap justify-between gap-3 py-3.5">
-                  <dt className="text-[var(--ink-muted)]">Jadwal berangkat</dt>
-                  <dd className="font-medium text-[var(--ink)] tabular-nums">
-                    {formatWibDateTime(shipment.scheduledDeparture)}
-                  </dd>
-                </div>
-                <div className="flex flex-wrap justify-between gap-3 py-3.5">
-                  <dt className="text-[var(--ink-muted)]">Estimasi tiba</dt>
-                  <dd className="font-medium text-[var(--ink)] tabular-nums">
-                    {shipment.estimatedArrival
-                      ? formatWibDateTime(shipment.estimatedArrival)
-                      : "Menyesuaikan kondisi rute"}
-                  </dd>
-                </div>
-                <div className="flex flex-wrap justify-between gap-3 py-3.5">
-                  <dt className="text-[var(--ink-muted)]">Estimasi tarif</dt>
-                  <dd className="font-semibold text-[var(--navy)] tabular-nums">
-                    {formatIdr(shipment.estimatedTariffIdr)}
-                  </dd>
-                </div>
-              </dl>
+            <div className="mt-6 space-y-4">
+              {assignments.length > 0 ? (
+                assignments.map((pair) => (
+                  <FleetCapacityGauge
+                    key={pair.id}
+                    fleet={pair.fleetUnit}
+                    driverName={pair.driver.name}
+                    coDriverName={pair.coDriver.name}
+                  />
+                ))
+              ) : (
+                <FleetCapacityGauge
+                  fleet={shipment.fleetUnit}
+                  driverName={shipment.driverName}
+                />
+              )}
             </div>
           ) : (
             <div className="mt-6 rounded-lg border border-dashed border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 p-6 text-[14px] text-[var(--ink-secondary)]">
@@ -395,17 +448,17 @@ export function TrackingDetailView({ shipment }: TrackingDetailViewProps) {
                 <p>
                   {isRejected
                     ? "Tidak ada armada yang ditugaskan karena permintaan tidak dilanjutkan."
-                    : "Unit armada, supir bertugas, jadwal berangkat, dan estimasi tarif akan ditampilkan setelah tim dispatch menyetujui permintaan."}
+                    : "Unit armada dan pasangan supir bertugas akan ditampilkan setelah tim dispatch menyetujui permintaan."}
                 </p>
               </div>
             </div>
           )}
         </section>
 
-        {/* Submitted cargo specs */}
+        {/* Schedule, tariff & submitted cargo specs */}
         <section className="rounded-xl border border-[var(--hairline)] bg-white p-6 sm:p-8 lg:col-span-5">
           <h2 className="text-[18px] font-medium tracking-[-0.015em] text-[var(--ink)]">
-            Spesifikasi muatan
+            Jadwal dan muatan
           </h2>
 
           <dl className="mt-6 divide-y divide-[var(--hairline)] border-y border-[var(--hairline)] text-[14px]">
@@ -427,6 +480,24 @@ export function TrackingDetailView({ shipment }: TrackingDetailViewProps) {
                 {shipment.frequency}
               </dd>
             </div>
+            {shipment.fleetUnit && (
+              <>
+                <div className="flex flex-wrap justify-between gap-3 py-3.5">
+                  <dt className="text-[var(--ink-muted)]">Jadwal berangkat</dt>
+                  <dd className="text-right font-medium text-[var(--ink)] tabular-nums">
+                    {formatWibDateTime(shipment.scheduledDeparture)}
+                  </dd>
+                </div>
+                <div className="flex flex-wrap justify-between gap-3 py-3.5">
+                  <dt className="text-[var(--ink-muted)]">Estimasi tiba</dt>
+                  <dd className="text-right font-medium text-[var(--ink)] tabular-nums">
+                    {shipment.estimatedArrival
+                      ? formatWibDateTime(shipment.estimatedArrival)
+                      : "Menyesuaikan kondisi rute"}
+                  </dd>
+                </div>
+              </>
+            )}
             <div className="py-3.5">
               <dt className="text-[var(--ink-muted)]">Catatan muatan</dt>
               <dd className="mt-1.5 text-[14px] leading-[1.6] text-[var(--ink)]">
@@ -435,6 +506,14 @@ export function TrackingDetailView({ shipment }: TrackingDetailViewProps) {
                   : "Tidak ada catatan muatan tambahan."}
               </dd>
             </div>
+            {shipment.fleetUnit && (
+              <div className="flex flex-wrap items-baseline justify-between gap-3 py-4">
+                <dt className="font-medium text-[var(--ink)]">Estimasi tarif</dt>
+                <dd className="text-right text-[18px] font-semibold tracking-[-0.015em] text-[var(--navy)] tabular-nums">
+                  {formatIdr(shipment.estimatedTariffIdr)}
+                </dd>
+              </div>
+            )}
           </dl>
         </section>
       </div>
@@ -587,6 +666,28 @@ export function TrackingDetailView({ shipment }: TrackingDetailViewProps) {
           </div>
         )}
       </section>
+
+      {/* Post-Delivery Client Feedback */}
+      {isCompleted && (
+        <FeedbackCardForm
+          title="Ulasan layanan pengiriman"
+          description="Bagikan penilaian Anda atas kondisi suhu barang, ketepatan waktu, dan pelayanan tim pengantar."
+          submitLabel="Kirim ulasan"
+          endpoint={`/api/shipments/${encodeURIComponent(shipment.trackingCode)}/feedback`}
+          existing={shipment.clientFeedback ?? null}
+        />
+      )}
+
+      {/* Isolated floating chat button (only the button polls for unread count) */}
+      {(isApproved || isCompleted) && (
+        <FloatingChatButton
+          href={`/pantau/${encodeURIComponent(shipment.trackingCode)}/chat`}
+          label="Chat tim supir"
+          pollEndpoint={`/api/shipments/${encodeURIComponent(shipment.trackingCode)}`}
+          viewerRole="client"
+          initialUnreadCount={initialUnreadCount}
+        />
+      )}
     </div>
   );
 }

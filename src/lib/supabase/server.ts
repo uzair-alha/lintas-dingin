@@ -5,7 +5,9 @@ import type {
   AdminDashboardData,
   AdminShipment,
   AdvanceStageInput,
+  ApproveMultiShipmentInput,
   ApproveShipmentInput,
+  ClientFeedbackSummary,
   CreateDriverInput,
   CreateFleetUnitInput,
   CreateQuoteInput,
@@ -18,6 +20,8 @@ import type {
   LogTemperatureInput,
   PublicShipmentTracking,
   RejectShipmentInput,
+  ShipmentFeedbackRecord,
+  ShipmentMessageRecord,
   TemperatureLogRecord,
   UpdateDriverInput,
   UpdateFleetUnitInput,
@@ -264,6 +268,54 @@ const TOKEN_ERROR_MAP: Record<
     status: 400,
     message: "PIN aplikasi supir harus antara 4 hingga 12 karakter.",
   },
+  ASSIGNMENTS_REQUIRED: {
+    status: 400,
+    message: "Minimal satu armada dengan sepasang supir wajib dipilih.",
+  },
+  PAIR_INCOMPLETE: {
+    status: 400,
+    message: "Setiap armada wajib dilengkapi 1 Supir Utama dan 1 Supir Pengganti.",
+  },
+  DUPLICATE_DRIVER_IN_PAIR: {
+    status: 400,
+    message: "Supir Utama dan Supir Pengganti pada satu armada harus berbeda.",
+  },
+  DUPLICATE_FLEET_IN_SHIPMENT: {
+    status: 400,
+    message: "Unit armada yang sama tidak boleh dipilih lebih dari sekali.",
+  },
+  DUPLICATE_DRIVER_IN_SHIPMENT: {
+    status: 400,
+    message: "Satu supir tidak boleh ditugaskan di dua armada berbeda dalam pengiriman yang sama.",
+  },
+  INVALID_MESSAGE: {
+    status: 400,
+    message: "Pesan harus berisi 1 hingga 800 karakter.",
+  },
+  INVALID_RATING: {
+    status: 400,
+    message: "Rating harus berupa angka 1 hingga 5.",
+  },
+  INVALID_FEEDBACK_COMMENT: {
+    status: 400,
+    message: "Catatan feedback maksimal 500 karakter.",
+  },
+  FEEDBACK_ONLY_COMPLETED: {
+    status: 409,
+    message: "Feedback hanya dapat dikirim setelah pengiriman berstatus Selesai.",
+  },
+  FEEDBACK_ALREADY_SUBMITTED: {
+    status: 409,
+    message: "Feedback untuk pengiriman ini sudah pernah dikirim.",
+  },
+  MESSAGE_NOT_FOUND: {
+    status: 404,
+    message: "Pesan tidak ditemukan atau sudah dihapus.",
+  },
+  MESSAGE_FORBIDDEN: {
+    status: 403,
+    message: "Anda hanya dapat mengubah atau menghapus pesan milik sendiri.",
+  },
 };
 
 function mapRpcError(error: PostgrestErrorLike): RpcDomainError {
@@ -384,6 +436,140 @@ export async function approveAndAssignShipment(
     p_estimated_arrival: input.estimatedArrival,
     p_estimated_tariff_idr: input.estimatedTariffIdr,
     p_admin_notes: input.adminNotes,
+  });
+}
+
+export async function approveAndAssignMultiShipment(
+  shipmentId: string,
+  input: ApproveMultiShipmentInput,
+): Promise<AdminShipment> {
+  return callRpc<AdminShipment>("rpc_approve_and_assign_multi_shipment", {
+    p_shipment_id: shipmentId,
+    p_assignments: input.assignments,
+    p_scheduled_departure: input.scheduledDeparture,
+    p_estimated_arrival: input.estimatedArrival,
+    p_estimated_tariff_idr: input.estimatedTariffIdr,
+    p_admin_notes: input.adminNotes,
+  });
+}
+
+export async function postClientMessage(
+  trackingCode: string,
+  message: string,
+): Promise<ShipmentMessageRecord> {
+  return callRpc<ShipmentMessageRecord>("rpc_post_client_message", {
+    p_tracking_code: trackingCode,
+    p_message: message,
+  });
+}
+
+export async function postDriverMessage(
+  driverId: string,
+  shipmentId: string,
+  message: string,
+): Promise<ShipmentMessageRecord> {
+  return callRpc<ShipmentMessageRecord>("rpc_post_driver_message", {
+    p_driver_id: driverId,
+    p_shipment_id: shipmentId,
+    p_message: message,
+  });
+}
+
+export async function editClientMessage(
+  trackingCode: string,
+  messageId: string,
+  message: string,
+): Promise<ShipmentMessageRecord> {
+  return callRpc<ShipmentMessageRecord>("rpc_edit_client_message", {
+    p_tracking_code: trackingCode,
+    p_message_id: messageId,
+    p_message: message,
+  });
+}
+
+export async function deleteClientMessage(
+  trackingCode: string,
+  messageId: string,
+): Promise<{ deleted: boolean; id: string }> {
+  return callRpc<{ deleted: boolean; id: string }>(
+    "rpc_delete_client_message",
+    {
+      p_tracking_code: trackingCode,
+      p_message_id: messageId,
+    },
+  );
+}
+
+export async function editDriverMessage(
+  driverId: string,
+  shipmentId: string,
+  messageId: string,
+  message: string,
+): Promise<ShipmentMessageRecord> {
+  return callRpc<ShipmentMessageRecord>("rpc_edit_driver_message", {
+    p_driver_id: driverId,
+    p_shipment_id: shipmentId,
+    p_message_id: messageId,
+    p_message: message,
+  });
+}
+
+export async function deleteDriverMessage(
+  driverId: string,
+  shipmentId: string,
+  messageId: string,
+): Promise<{ deleted: boolean; id: string }> {
+  return callRpc<{ deleted: boolean; id: string }>(
+    "rpc_delete_driver_message",
+    {
+      p_driver_id: driverId,
+      p_shipment_id: shipmentId,
+      p_message_id: messageId,
+    },
+  );
+}
+
+export async function markClientMessagesRead(
+  trackingCode: string,
+): Promise<number> {
+  return callRpc<number>("rpc_mark_client_messages_read", {
+    p_tracking_code: trackingCode,
+  });
+}
+
+export async function markDriverMessagesRead(
+  driverId: string,
+  shipmentId: string,
+): Promise<number> {
+  return callRpc<number>("rpc_mark_driver_messages_read", {
+    p_driver_id: driverId,
+    p_shipment_id: shipmentId,
+  });
+}
+
+export async function submitClientFeedback(
+  trackingCode: string,
+  rating: number,
+  comment: string,
+): Promise<ClientFeedbackSummary> {
+  return callRpc<ClientFeedbackSummary>("rpc_submit_client_feedback", {
+    p_tracking_code: trackingCode,
+    p_rating: rating,
+    p_comment: comment,
+  });
+}
+
+export async function submitDriverPeerFeedback(
+  driverId: string,
+  shipmentId: string,
+  rating: number,
+  comment: string,
+): Promise<ShipmentFeedbackRecord> {
+  return callRpc<ShipmentFeedbackRecord>("rpc_submit_driver_peer_feedback", {
+    p_driver_id: driverId,
+    p_shipment_id: shipmentId,
+    p_rating: rating,
+    p_comment: comment,
   });
 }
 

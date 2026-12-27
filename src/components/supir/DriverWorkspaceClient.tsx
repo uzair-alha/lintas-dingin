@@ -20,6 +20,8 @@ import {
   type ShipmentStage,
   type TemperatureLogRecord,
 } from "@/types/coldchain";
+import { FeedbackCardForm } from "@/components/FeedbackCardForm";
+import { FloatingChatButton } from "@/components/FloatingChatButton";
 
 interface DriverWorkspaceClientProps {
   initialData: DriverWorkspaceData;
@@ -263,7 +265,17 @@ export function DriverWorkspaceClient({
           </h1>
           <p className="text-[12px] text-[var(--ink-muted)]">
             {workspace.driver.licenseType} · Hub {workspace.driver.homeHub}
+            {workspace.myRole ? ` · ${workspace.myRole}` : ""}
           </p>
+          {workspace.teammate && (
+            <p className="mt-1 text-[12px] text-[var(--ink-secondary)]">
+              Rekan bertugas:{" "}
+              <span className="font-medium text-[var(--ink)]">
+                {workspace.teammate.name}
+              </span>{" "}
+              ({workspace.teammate.code} · {workspace.teammate.role})
+            </p>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -294,27 +306,32 @@ export function DriverWorkspaceClient({
 
       {activeShipment ? (
         <>
-          {/* Active shipment summary card (Maritime Navy) */}
-          <section className="rounded-2xl bg-[var(--navy)] p-5 text-white sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+          {/* Active shipment summary card (Maritime Navy with cold-chain ambient glow) */}
+          <section className="relative overflow-hidden rounded-2xl bg-[var(--navy)] p-5 text-white sm:p-6">
+            <div
+              className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-[#38bdf8]/20 blur-3xl"
+              aria-hidden="true"
+            />
+            <div className="relative z-10 flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="text-[12px] text-[var(--accent-ice)]">
-                  Tugas aktif
-                </p>
-                <p className="mt-0.5 text-[24px] font-semibold tracking-[-0.02em] tabular-nums">
+                <div className="inline-flex items-center gap-1.5 text-[12px] text-[var(--accent-ice)]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--accent-ice)] animate-pulse" />
+                  <span>Tugas aktif</span>
+                </div>
+                <p className="mt-1 text-[26px] font-semibold tracking-[-0.025em] tabular-nums">
                   {activeShipment.trackingCode}
                 </p>
-                <p className="mt-1 text-[15px] text-slate-200">
+                <p className="mt-0.5 text-[15px] text-slate-200">
                   {activeShipment.companyName}
                 </p>
               </div>
-              <span className="rounded-full bg-white/12 px-3 py-1 text-[12px] font-medium text-white tabular-nums">
+              <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[12px] font-medium text-white backdrop-blur-sm tabular-nums">
                 {activeShipment.routeCode} · {activeShipment.tempClass}
               </span>
             </div>
 
             {activeShipment.fleetUnit && (
-              <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/15 pt-4 text-[13px]">
+              <div className="relative z-10 mt-5 flex items-center justify-between gap-3 border-t border-white/15 pt-4 text-[13px]">
                 <div className="flex items-center gap-2.5 text-slate-200">
                   <Truck size={16} strokeWidth={1.5} className="text-[var(--accent-ice)]" />
                   <span>
@@ -322,13 +339,13 @@ export function DriverWorkspaceClient({
                     {activeShipment.fleetUnit.name}
                   </span>
                 </div>
-                <span className="font-medium text-white tabular-nums">
+                <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-medium text-white tabular-nums">
                   {activeShipment.fleetUnit.tempRange}
                 </span>
               </div>
             )}
 
-            <div className="mt-3 flex flex-wrap justify-between gap-2 text-[12px] text-slate-300 tabular-nums">
+            <div className="relative z-10 mt-3 flex flex-wrap justify-between gap-2 text-[12px] text-slate-300 tabular-nums">
               <span>
                 Berangkat: {formatWibDateTime(activeShipment.scheduledDeparture)}
               </span>
@@ -338,36 +355,50 @@ export function DriverWorkspaceClient({
 
           {/* 1-Tap Stage Progression */}
           <section className="rounded-2xl border border-[var(--hairline)] bg-white p-5 sm:p-6">
-            <h2 className="text-[16px] font-semibold text-[var(--ink)]">
-              Progres tahap perjalanan
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[16px] font-semibold text-[var(--ink)]">
+                Progres tahap perjalanan
+              </h2>
+              <span className="text-[12px] font-medium text-[var(--accent)] tabular-nums">
+                {Math.max(0, currentStageIndex + 1)} / {SHIPMENT_STAGES.length}
+              </span>
+            </div>
 
             <div className="mt-4 grid grid-cols-4 gap-2">
               {SHIPMENT_STAGES.map((stageName, idx) => {
                 const done = idx < currentStageIndex;
                 const active = idx === currentStageIndex;
                 return (
-                  <div
-                    key={stageName}
-                    className={`border-t-2 pt-2.5 ${
-                      done
-                        ? "border-[#16a34a]"
-                        : active
-                          ? "border-[var(--accent)]"
-                          : "border-[var(--hairline)]"
-                    }`}
-                  >
-                    <p
-                      className={`text-[11px] font-medium leading-tight ${
+                  <div key={stageName} className="space-y-2">
+                    <div
+                      className={`h-1.5 w-full rounded-full transition-colors ${
                         done
-                          ? "text-[#16a34a]"
+                          ? "bg-[#16a34a]"
                           : active
-                            ? "text-[var(--accent)]"
-                            : "text-[var(--ink-muted)]"
+                            ? "bg-[var(--accent)]"
+                            : "bg-[var(--bg-stone)]"
                       }`}
-                    >
-                      {stageName}
-                    </p>
+                    />
+                    <div className="flex items-center gap-1">
+                      {done && (
+                        <Check
+                          size={12}
+                          strokeWidth={2.2}
+                          className="shrink-0 text-[#16a34a]"
+                        />
+                      )}
+                      <p
+                        className={`text-[11px] font-medium leading-tight ${
+                          done
+                            ? "text-[#16a34a]"
+                            : active
+                              ? "text-[var(--accent)]"
+                              : "text-[var(--ink-muted)]"
+                        }`}
+                      >
+                        {stageName}
+                      </p>
+                    </div>
                   </div>
                 );
               })}
@@ -513,6 +544,44 @@ export function DriverWorkspaceClient({
                 )}
               </div>
 
+              {/* Quick-tap temperature presets tailored to tempClass */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-[11px] text-[var(--ink-muted)]">
+                  Isi cepat:
+                </span>
+                {(activeShipment.tempClass === "Frozen"
+                  ? [
+                      { label: "-20.0°C", value: "-20.0" },
+                      { label: "-19.5°C", value: "-19.5" },
+                      { label: "-18.5°C", value: "-18.5" },
+                      { label: "-18.0°C", value: "-18.0" },
+                    ]
+                  : activeShipment.tempClass === "Chilled"
+                    ? [
+                        { label: "+2.0°C", value: "2.0" },
+                        { label: "+3.0°C", value: "3.0" },
+                        { label: "+3.5°C", value: "3.5" },
+                        { label: "+4.0°C", value: "4.0" },
+                      ]
+                    : [
+                        { label: "-19.0°C", value: "-19.0" },
+                        { label: "-18.0°C", value: "-18.0" },
+                        { label: "+2.5°C", value: "2.5" },
+                        { label: "+4.0°C", value: "4.0" },
+                      ]
+                ).map((preset) => (
+                  <button
+                    key={preset.value}
+                    type="button"
+                    disabled={tempLoading}
+                    onClick={() => setTempPrimary(preset.value)}
+                    className="rounded-full border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/70 px-2.5 py-1 text-[11px] font-medium text-[var(--ink-secondary)] tabular-nums transition-colors hover:border-[var(--accent)]/40 hover:bg-[#0284c7]/8 hover:text-[var(--accent)]"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+
               <input
                 type="text"
                 placeholder="Catatan singkat (opsional)"
@@ -595,32 +664,72 @@ export function DriverWorkspaceClient({
           </section>
         </>
       ) : (
-        <section className="rounded-2xl border border-[var(--hairline)] bg-white p-6 text-center">
-          <p className="text-[16px] font-semibold text-[var(--ink)]">
-            Tidak ada tugas aktif saat ini
-          </p>
-          <p className="mt-1.5 text-[14px] text-[var(--ink-secondary)]">
-            Tugas pengiriman baru akan muncul otomatis di sini setelah
-            ditugaskan oleh tim dispatch di dashboard admin.
-          </p>
+        <div className="space-y-5">
+          <section className="rounded-2xl border border-[var(--hairline)] bg-white p-6 text-center">
+            <p className="text-[16px] font-semibold text-[var(--ink)]">
+              Tidak ada tugas aktif saat ini
+            </p>
+            <p className="mt-1.5 text-[14px] text-[var(--ink-secondary)]">
+              Tugas pengiriman baru akan muncul otomatis di sini setelah
+              ditugaskan oleh tim dispatch di dashboard admin.
+            </p>
 
-          {workspace.latestCompletedShipment && (
-            <div className="mt-6 rounded-xl border border-[var(--hairline)] bg-[var(--bg-stone)] p-4 text-left text-[13px]">
-              <div className="flex items-center gap-2 font-medium text-[#15803d]">
-                <FileCheck2 size={15} strokeWidth={1.6} />
-                <span>Pengiriman terakhir selesai</span>
+            {workspace.latestCompletedShipment && (
+              <div className="mt-6 rounded-xl border border-[var(--hairline)] bg-[var(--bg-stone)] p-4 text-left text-[13px]">
+                <div className="flex items-center gap-2 font-medium text-[#15803d]">
+                  <FileCheck2 size={15} strokeWidth={1.6} />
+                  <span>Pengiriman terakhir selesai</span>
+                </div>
+                <p className="mt-2 font-semibold text-[var(--ink)] tabular-nums">
+                  {workspace.latestCompletedShipment.trackingCode} ·{" "}
+                  {workspace.latestCompletedShipment.companyName}
+                </p>
+                <p className="mt-0.5 text-[var(--ink-secondary)]">
+                  Diterima oleh{" "}
+                  {workspace.latestCompletedShipment.podReceivedBy ?? "-"}
+                </p>
               </div>
-              <p className="mt-2 font-semibold text-[var(--ink)] tabular-nums">
-                {workspace.latestCompletedShipment.trackingCode} ·{" "}
-                {workspace.latestCompletedShipment.companyName}
-              </p>
-              <p className="mt-0.5 text-[var(--ink-secondary)]">
-                Diterima oleh{" "}
-                {workspace.latestCompletedShipment.podReceivedBy ?? "-"}
-              </p>
-            </div>
+            )}
+          </section>
+
+          {workspace.latestCompletedShipment && workspace.teammate && (
+            <FeedbackCardForm
+              title={`Feedback untuk rekan: ${workspace.teammate.name}`}
+              description={`Nilai kerja sama ${workspace.teammate.role} (${workspace.teammate.code}) pada pengiriman ${workspace.latestCompletedShipment.trackingCode}.`}
+              submitLabel="Kirim feedback rekan"
+              endpoint={`/api/supir/shipments/${encodeURIComponent(workspace.latestCompletedShipment.id)}/feedback`}
+              placeholder="Catatan kerja sama, ketepatan waktu, atau kerapihan cek suhu..."
+              existing={
+                workspace.latestCompletedShipment.feedbacks?.find(
+                  (fb) =>
+                    fb.feedbackType === "driver_peer" &&
+                    fb.fromDriverId === workspace.driver.id,
+                ) ?? null
+              }
+            />
           )}
-        </section>
+        </div>
+      )}
+
+      {/* Isolated floating chat button (only the button polls for unread count) */}
+      {(activeShipment || workspace.latestCompletedShipment) && (
+        <FloatingChatButton
+          href="/supir/chat"
+          label="Chat klien"
+          pollEndpoint="/api/supir/workspace"
+          viewerRole="driver"
+          initialUnreadCount={
+            (
+              (activeShipment ?? workspace.latestCompletedShipment)
+                ?.messages ?? []
+            ).filter(
+              (m) =>
+                (m.senderRole === "client" || m.senderRole === "admin") &&
+                !m.isRead &&
+                !m.isDeleted,
+            ).length
+          }
+        />
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Truck, Thermometer, FileCheck2 } from "lucide-react";
 import { PortalNavbar } from "@/components/PortalNavbar";
 import { TrackingSearchForm } from "@/components/TrackingSearchForm";
 
@@ -12,16 +13,19 @@ export const metadata: Metadata = {
 
 const PORTAL_HIGHLIGHTS = [
   {
+    icon: Truck,
     title: "Penugasan unit dan jadwal",
     desc: "Kode unit reefer, kapasitas kabin, nama supir bertugas, jadwal keberangkatan WIB, dan estimasi tarif dalam satu tampilan.",
   },
   {
+    icon: Thermometer,
     title: "Log suhu antar checkpoint",
     desc: "Ringkasan suhu minimum, maksimum, rata-rata kabin, serta catatan kronologis pemeriksaan suhu sepanjang koridor.",
   },
   {
+    icon: FileCheck2,
     title: "Bukti serah terima digital",
-    desc: "Nama penerima di titik bongkar, waktu serah terima, dan ringkasan audit mutu rantai dingin yang siap diarsipkan.",
+    desc: "Nama penerima di titik bongkar, waktu serah terima, dan laporan audit PDF yang siap diunduh serta diarsipkan.",
   },
 ];
 
@@ -31,14 +35,26 @@ export default function PantauPage() {
       <PortalNavbar activePath="/pantau" />
 
       <main className="flex-1">
-        {/* Maritime Navy client login band */}
-        <section className="bg-[var(--navy)] text-white">
-          <div className="mx-auto max-w-[1360px] px-6 py-16 md:px-10 md:py-24">
+        {/* Maritime Navy client login band with subtle photographic depth */}
+        <section className="relative overflow-hidden bg-[var(--navy)] text-white">
+          <Image
+            src="/images/hero-coldchain.jpg"
+            alt="Armada truk berpendingin Lintas Dingin beroperasi di koridor distribusi"
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-center opacity-45"
+          />
+          <div
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0a2239]/95 via-[#0a2239]/82 to-[#0a2239]/62"
+            aria-hidden="true"
+          />
+          <div className="relative z-10 mx-auto max-w-[1360px] px-6 py-16 md:px-10 md:py-24">
             <div className="max-w-3xl">
               <h1 className="text-[36px] font-medium leading-[1.06] tracking-[-0.03em] sm:text-[48px]">
                 Pantau progres armada dan riwayat suhu kabin
               </h1>
-              <p className="mt-4 max-w-2xl text-[15px] leading-[1.65] text-slate-300 sm:text-[16px]">
+              <p className="mt-4 max-w-2xl text-[15px] leading-[1.65] text-slate-200 sm:text-[16px]">
                 Masuk dengan kode pengiriman dan kode akses klien yang dikirim
                 setelah penawaran disetujui. Setiap pengiriman dilindungi kode
                 akses tersendiri agar kerahasiaan muatan tetap terjaga.
@@ -77,17 +93,26 @@ export default function PantauPage() {
               </div>
             </div>
 
-            <div className="mt-14 grid gap-8 border-t border-[var(--hairline)] pt-10 md:grid-cols-3 md:gap-10">
-              {PORTAL_HIGHLIGHTS.map((item) => (
-                <div key={item.title}>
-                  <h3 className="text-[17px] font-medium text-[var(--ink)]">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2.5 text-[14px] leading-[1.65] text-[var(--ink-secondary)]">
-                    {item.desc}
-                  </p>
-                </div>
-              ))}
+            <div className="mt-12 grid gap-6 md:grid-cols-3">
+              {PORTAL_HIGHLIGHTS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.title}
+                    className="rounded-xl border border-[var(--hairline)] bg-white p-6 transition-colors hover:border-[var(--hairline-strong)]"
+                  >
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--bg-stone)] text-[var(--accent)]">
+                      <Icon size={18} strokeWidth={1.5} />
+                    </span>
+                    <h3 className="mt-4 text-[17px] font-medium text-[var(--ink)]">
+                      {item.title}
+                    </h3>
+                    <p className="mt-2 text-[14px] leading-[1.65] text-[var(--ink-secondary)]">
+                      {item.desc}
+                    </p>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>

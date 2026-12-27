@@ -63,7 +63,9 @@ body {
   }
   .animate-ice-fall,
   .animate-mist-drift,
-  .animate-dew-shimmer {
+  .animate-dew-shimmer,
+  .frost-circle,
+  .frost-line::after {
     animation: none !important;
   }
 }
@@ -119,4 +121,49 @@ body {
 
 .animate-dew-shimmer {
   animation: dewShimmer 6s ease-in-out infinite;
+}
+
+/* Subtle frost pulse & ice sheen strictly for active timeline circle and bar */
+@keyframes frostPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18), 0 0 10px rgba(186, 230, 253, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(186, 230, 253, 0.32), 0 0 16px rgba(56, 189, 248, 0.38);
+  }
+}
+
+@keyframes frostSlide {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.frost-circle {
+  background: linear-gradient(135deg, #0284c7 0%, #38bdf8 100%);
+  animation: frostPulse 3.4s ease-in-out infinite;
+}
+
+.frost-line {
+  position: relative;
+  overflow: hidden;
+  background-color: #0284c7;
+}
+
+.frost-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(224, 242, 254, 0.85) 50%,
+    transparent 100%
+  );
+  animation: frostSlide 2.8s ease-in-out infinite;
 }

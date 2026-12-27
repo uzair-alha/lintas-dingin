@@ -10,9 +10,24 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://lintas-dingin.vercel.app"),
   title: "Lintas Dingin: Distribusi & Armada Berpendingin B2B",
   description:
-    "Layanan logistik rantai dingin untuk restoran, ritel pangan, dan supplier bahan segar lintas kota di Indonesia. Pantau kelas suhu, armada reefer, dan koridor rute.",
+    "Platform logistik rantai dingin B2B lengkap: company profile, portal pelacakan privat klien, dashboard operasional admin, aplikasi supir multi-kru, chat koordinasi, dan laporan audit PDF.",
+  openGraph: {
+    title: "Lintas Dingin: Platform Logistik Rantai Dingin B2B",
+    description:
+      "Kelola penawaran, penugasan multi-armada (2 supir per mobil), pelacakan suhu kabin, chat klien dan supir, serta unduh laporan audit PDF.",
+    siteName: "Lintas Dingin",
+    locale: "id_ID",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Lintas Dingin: Platform Logistik Rantai Dingin B2B",
+    description:
+      "Portal pelacakan privat, dashboard operasional admin, aplikasi supir multi-kru, chat koordinasi, dan laporan audit PDF.",
+  },
 };
 
 export default function RootLayout({

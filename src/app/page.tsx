@@ -206,9 +206,9 @@ export default function DemoHubPage() {
                   </h3>
                   <p className="mt-2 text-[14px] leading-[1.65] text-[var(--ink-secondary)]">
                     Portal pelacakan terlindungi kode akses 6 karakter per
-                    pengiriman. Menampilkan timeline 4 tahap, meter kapasitas
-                    armada, grafik kurva suhu interaktif, dan ringkasan bukti
-                    serah terima (POD).
+                    pengiriman. Menampilkan tahapan berikon dengan efek beku,
+                    tim 2 supir per armada, kurva suhu, unduh PDF audit & POD,
+                    chat koordinasi layar penuh, serta ulasan pasca pengiriman.
                   </p>
                 </div>
               </div>
@@ -259,9 +259,9 @@ export default function DemoHubPage() {
                   </h3>
                   <p className="mt-2 text-[14px] leading-[1.65] text-[var(--ink-secondary)]">
                     Pusat kendali dispatch berproteksi PIN dengan analitik live,
-                    manajemen penawaran, kunci otomatis armada perawatan dan
-                    supir bertugas, pencatatan suhu, serta pesan WhatsApp dan
-                    email siap kirim.
+                    penugasan multi-mobil (wajib 2 supir per mobil), CRUD armada
+                    & supir, pantauan chat & feedback, unduh PDF audit, serta
+                    pesan konfirmasi siap kirim.
                   </p>
                 </div>
               </div>
@@ -311,9 +311,9 @@ export default function DemoHubPage() {
                   </h3>
                   <p className="mt-2 text-[14px] leading-[1.65] text-[var(--ink-secondary)]">
                     Pendamping lapangan mobile-first berproteksi kode supir dan
-                    PIN. Menampilkan tugas aktif, pembaruan tahap satu ketuk
-                    hingga serah terima (POD), pencatatan suhu per checkpoint,
-                    dan riwayat suhu tercatat.
+                    PIN untuk Supir Utama & Pengganti. Memuat progres tahap,
+                    pencatatan suhu checkpoint, chat langsung dengan klien
+                    (live sync, edit, hapus, status dibaca), dan feedback rekan.
                   </p>
                 </div>
               </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowRight, KeyRound, User, AlertCircle, Loader2 } from "lucide-react";
 
@@ -54,15 +55,34 @@ export function DriverLoginCard() {
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-4.5rem)] max-w-[440px] items-center justify-center px-5 py-10">
-      <div className="w-full rounded-2xl border border-[var(--hairline)] bg-white p-6 sm:p-8">
-        <h1 className="text-[24px] font-medium tracking-[-0.025em] text-[var(--ink)]">
-          Masuk aplikasi supir
-        </h1>
-        <p className="mt-2 text-[14px] leading-[1.6] text-[var(--ink-secondary)]">
-          Akses mobile untuk melihat tugas aktif, memperbarui tahap perjalanan,
-          dan mencatat suhu kabin langsung dari lapangan.
-        </p>
+    <div className="mx-auto flex min-h-[calc(100vh-4.5rem)] max-w-[460px] items-center justify-center px-5 py-10">
+      <div className="w-full overflow-hidden rounded-2xl border border-[var(--hairline)] bg-white">
+        {/* Photographic Maritime Navy top card header */}
+        <div className="relative h-40 w-full overflow-hidden bg-[var(--navy)]">
+          <Image
+            src="/images/fleet-showcase.jpg"
+            alt="Armada reefer Lintas Dingin siap beroperasi"
+            fill
+            priority
+            sizes="460px"
+            className="object-cover object-center opacity-55"
+          />
+          <div
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0a2239] via-[#0a2239]/55 to-[#0a2239]/25"
+            aria-hidden="true"
+          />
+          <div className="relative z-10 flex h-full flex-col justify-end p-6 text-white">
+            <h1 className="text-[24px] font-medium tracking-[-0.025em]">
+              Masuk aplikasi supir
+            </h1>
+          </div>
+        </div>
+
+        <div className="p-6 sm:p-8">
+          <p className="text-[14px] leading-[1.6] text-[var(--ink-secondary)]">
+            Akses mobile untuk melihat tugas aktif, memperbarui tahap
+            perjalanan, dan mencatat suhu kabin langsung dari lapangan.
+          </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
           <div className="flex flex-col gap-1.5">
@@ -164,6 +184,7 @@ export function DriverLoginCard() {
           >
             Isi kode demo
           </button>
+        </div>
         </div>
       </div>
     </div>

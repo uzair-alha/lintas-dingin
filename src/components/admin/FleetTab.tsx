@@ -41,18 +41,36 @@ function getFleetBadgeClasses(status: FleetStatus): string {
   }
 }
 
+function getCalibrationAlert(
+  dateStr: string,
+  todayMs: number,
+): "overdue" | "soon" | "ok" {
+  const targetMs = Date.parse(`${dateStr}T00:00:00Z`);
+  if (!Number.isFinite(targetMs)) return "ok";
+  const diffDays = (targetMs - todayMs) / 86_400_000;
+  if (diffDays < 0) return "overdue";
+  if (diffDays <= 30) return "soon";
+  return "ok";
+}
+
 function FleetUnitCard({
   unit,
+  todayMs,
   onFleetUpdated,
   onFleetDeleted,
   onUnauthorized,
 }: {
   unit: FleetUnitRecord;
+  todayMs: number;
   onFleetUpdated: (unit: FleetUnitRecord) => void;
   onFleetDeleted: (id: string) => void;
   onUnauthorized: () => void;
 }) {
   const isOnDuty = unit.status === "Bertugas";
+  const calibrationAlert = getCalibrationAlert(
+    unit.nextCalibrationDate,
+    todayMs,
+  );
   const [prevUnit, setPrevUnit] = useState(unit);
   const [draft, setDraft] = useState<FleetDraft>({
     status: unit.status === "Perawatan" ? "Perawatan" : "Tersedia",
@@ -205,13 +223,13 @@ function FleetUnitCard({
           <div>
             <dt className="text-[11px] text-[var(--ink-muted)]">Kapasitas</dt>
             <dd className="mt-0.5 font-medium text-[var(--ink)] tabular-nums">
-              {unit.capacityKg} kg
+              {new Intl.NumberFormat("id-ID").format(unit.capacityKg)} kg
             </dd>
           </div>
           <div>
             <dt className="text-[11px] text-[var(--ink-muted)]">Volume</dt>
             <dd className="mt-0.5 font-medium text-[var(--ink)] tabular-nums">
-              {unit.volumeM3} m3
+              {unit.volumeM3} m³
             </dd>
           </div>
           <div>
@@ -302,9 +320,20 @@ function FleetUnitCard({
           <div className="flex flex-col gap-1">
             <label
               htmlFor={`fleet-calibration-${unit.id}`}
-              className="text-[12px] font-medium text-[var(--ink)]"
+              className={`text-[12px] font-medium ${
+                calibrationAlert === "overdue"
+                  ? "text-[#b91c1c]"
+                  : calibrationAlert === "soon"
+                    ? "text-[#b45309]"
+                    : "text-[var(--ink)]"
+              }`}
             >
               Kalibrasi berikutnya
+              {calibrationAlert === "overdue"
+                ? " (lewat)"
+                : calibrationAlert === "soon"
+                  ? " (segera)"
+                  : ""}
             </label>
             <input
               id={`fleet-calibration-${unit.id}`}
@@ -358,11 +387,7 @@ function FleetUnitCard({
               <Check size={14} strokeWidth={1.8} />
               <span>Data armada tersimpan</span>
             </span>
-          ) : (
-            <span className="text-[var(--ink-muted)]">
-              Status Bertugas dikelola otomatis oleh alur pengiriman.
-            </span>
-          )}
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -747,20 +772,53 @@ export function FleetTab({
   onUnauthorized,
 }: FleetTabProps) {
   const [showAddForm, setShowAddForm] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"Semua" | FleetStatus>(
+    "Semua",
+  );
+  const [todayMs] = useState(() => Date.now());
+
+  const filters: Array<"Semua" | FleetStatus> = [
+    "Semua",
+    "Tersedia",
+    "Bertugas",
+    "Perawatan",
+  ];
+  const filteredUnits =
+    statusFilter === "Semua"
+      ? fleetUnits
+      : fleetUnits.filter((unit) => unit.status === statusFilter);
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-[var(--ink-secondary)]">
-          Unit berstatus <span className="font-medium text-[var(--ink)]">Perawatan</span> atau{" "}
-          <span className="font-medium text-[var(--ink)]">Bertugas</span> otomatis
-          terkunci saat penugasan pengiriman.
-        </p>
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--hairline)] bg-white p-4 sm:flex-row sm:items-center">
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label="Filter status armada"
+        >
+          {filters.map((filter) => {
+            const active = statusFilter === filter;
+            return (
+              <button
+                key={filter}
+                type="button"
+                onClick={() => setStatusFilter(filter)}
+                className={`inline-flex h-9 items-center rounded-full px-4 text-[13px] transition-colors ${
+                  active
+                    ? "bg-[var(--navy)] font-medium text-white"
+                    : "border border-[var(--hairline)] bg-[var(--bg-stone)]/60 text-[var(--ink-secondary)] hover:bg-[var(--bg-stone)] hover:text-[var(--ink)]"
+                }`}
+              >
+                {filter}
+              </button>
+            );
+          })}
+        </div>
 
         <button
           type="button"
           onClick={() => setShowAddForm((prev) => !prev)}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--navy)] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
+          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--navy)] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
         >
           <Plus size={14} strokeWidth={1.8} />
           <span>{showAddForm ? "Tutup form" : "Tambah armada"}</span>
@@ -775,17 +833,24 @@ export function FleetTab({
         />
       )}
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        {fleetUnits.map((unit) => (
-          <FleetUnitCard
-            key={unit.id}
-            unit={unit}
-            onFleetUpdated={onFleetUpdated}
-            onFleetDeleted={onFleetDeleted}
-            onUnauthorized={onUnauthorized}
-          />
-        ))}
-      </div>
+      {filteredUnits.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-[var(--hairline-strong)] bg-white p-8 text-center text-[13px] text-[var(--ink-muted)]">
+          Tidak ada unit armada dengan status {statusFilter}.
+        </div>
+      ) : (
+        <div className="grid gap-5 lg:grid-cols-2">
+          {filteredUnits.map((unit) => (
+            <FleetUnitCard
+              key={unit.id}
+              unit={unit}
+              todayMs={todayMs}
+              onFleetUpdated={onFleetUpdated}
+              onFleetDeleted={onFleetDeleted}
+              onUnauthorized={onUnauthorized}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

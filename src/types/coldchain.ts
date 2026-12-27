@@ -68,6 +68,69 @@ export interface PublicFleetSummary {
   tempRange: string;
 }
 
+export interface PublicDriverBrief {
+  id: string;
+  code: string;
+  name: string;
+  licenseType: string;
+  homeHub: string;
+  status: DriverStatus;
+}
+
+export interface ShipmentAssignmentRecord {
+  id: string;
+  fleetUnit: AssignedFleetSummary;
+  driver: PublicDriverBrief;
+  coDriver: PublicDriverBrief;
+}
+
+export interface AssignmentPairInput {
+  fleetUnitId: string;
+  driverId: string;
+  coDriverId: string;
+}
+
+export type MessageSenderRole = "client" | "driver" | "co_driver" | "admin";
+
+export interface ShipmentMessageRecord {
+  id: string;
+  shipmentId: string;
+  senderRole: MessageSenderRole;
+  senderName: string;
+  senderDriverId: string | null;
+  message: string;
+  createdAt: string;
+  updatedAt?: string | null;
+  deletedAt?: string | null;
+  readAt?: string | null;
+  isEdited?: boolean;
+  isDeleted?: boolean;
+  isRead?: boolean;
+}
+
+export type FeedbackType = "client_service" | "driver_peer";
+
+export interface ShipmentFeedbackRecord {
+  id: string;
+  shipmentId: string;
+  feedbackType: FeedbackType;
+  fromDriverId: string | null;
+  toDriverId: string | null;
+  authorName: string;
+  targetName: string | null;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+export interface ClientFeedbackSummary {
+  id: string;
+  rating: number;
+  comment: string;
+  authorName: string;
+  createdAt: string;
+}
+
 export interface PublicShipmentTracking {
   trackingCode: string;
   companyName: string;
@@ -87,6 +150,9 @@ export interface PublicShipmentTracking {
   updatedAt: string;
   fleetUnit: PublicFleetSummary | null;
   driverName: string | null;
+  assignments?: ShipmentAssignmentRecord[];
+  messages?: ShipmentMessageRecord[];
+  clientFeedback?: ClientFeedbackSummary | null;
   temperatureLogs: TemperatureLogRecord[];
 }
 
@@ -131,6 +197,9 @@ export interface AdminShipment {
   updatedAt: string;
   fleetUnit: AssignedFleetSummary | null;
   driver: AssignedDriverSummary | null;
+  assignments?: ShipmentAssignmentRecord[];
+  messages?: ShipmentMessageRecord[];
+  feedbacks?: ShipmentFeedbackRecord[];
   temperatureLogs: TemperatureLogRecord[];
 }
 
@@ -198,6 +267,14 @@ export interface CreateQuoteResult {
 export interface ApproveShipmentInput {
   fleetUnitId: string;
   driverId: string;
+  scheduledDeparture: string;
+  estimatedArrival: string | null;
+  estimatedTariffIdr: number;
+  adminNotes: string;
+}
+
+export interface ApproveMultiShipmentInput {
+  assignments: AssignmentPairInput[];
   scheduledDeparture: string;
   estimatedArrival: string | null;
   estimatedTariffIdr: number;
@@ -274,6 +351,13 @@ export interface DriverSessionInfo {
 
 export type DriverShipment = Omit<AdminShipment, "accessCode" | "adminNotes">;
 
+export interface DriverTeammateInfo {
+  id: string;
+  code: string;
+  name: string;
+  role: "Supir Utama" | "Supir Pengganti";
+}
+
 export interface DriverWorkspaceData {
   driver: {
     id: string;
@@ -284,6 +368,8 @@ export interface DriverWorkspaceData {
     homeHub: string;
     status: DriverStatus;
   };
+  myRole?: "Supir Utama" | "Supir Pengganti" | null;
+  teammate?: DriverTeammateInfo | null;
   activeShipment: DriverShipment | null;
   latestCompletedShipment: DriverShipment | null;
 }

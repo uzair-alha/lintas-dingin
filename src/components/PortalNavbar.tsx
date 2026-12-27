@@ -1,20 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Menu, X, ArrowUpRight } from "lucide-react";
 
 interface PortalNavbarProps {
-  activePath: "/pantau" | "/admin";
+  activePath?: "/pantau" | "/admin";
+  rightSlot?: ReactNode;
 }
 
-const PORTAL_LINKS: Array<{ label: string; href: "/" | "/beranda" | "/pantau" }> = [
+const PORTAL_LINKS: Array<{ label: string; href: "/" | "/beranda" }> = [
   { label: "Ringkasan sistem", href: "/" },
   { label: "Beranda", href: "/beranda" },
-  { label: "Pantau pengiriman", href: "/pantau" },
 ];
 
-export function PortalNavbar({ activePath }: PortalNavbarProps) {
+export function PortalNavbar({ rightSlot }: PortalNavbarProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -53,36 +53,26 @@ export function PortalNavbar({ activePath }: PortalNavbarProps) {
           className="hidden items-center gap-6 md:flex"
           aria-label="Navigasi portal"
         >
-          {PORTAL_LINKS.map((link) => {
-            const isActive = link.href === activePath;
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={isActive ? "page" : undefined}
-                className={`relative whitespace-nowrap py-1 text-[14px] transition-colors ${
-                  isActive
-                    ? "font-medium text-[var(--ink)]"
-                    : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
-                }`}
-              >
-                <span>{link.label}</span>
-                {isActive && (
-                  <span
-                    className="absolute inset-x-0 -bottom-[2px] h-[2px] rounded-full bg-[var(--accent)]"
-                    aria-hidden="true"
-                  />
-                )}
-              </Link>
-            );
-          })}
-          <Link
-            href="/beranda#penawaran"
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--navy)] px-5 text-[13px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
-          >
-            <span>Minta penawaran</span>
-            <ArrowUpRight size={15} strokeWidth={1.6} />
-          </Link>
+          {PORTAL_LINKS.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="relative whitespace-nowrap py-1 text-[14px] text-[var(--ink-secondary)] transition-colors hover:text-[var(--ink)]"
+            >
+              <span>{link.label}</span>
+            </Link>
+          ))}
+          {rightSlot ? (
+            rightSlot
+          ) : (
+            <Link
+              href="/beranda#penawaran"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--navy)] px-5 text-[13px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
+            >
+              <span>Minta penawaran</span>
+              <ArrowUpRight size={15} strokeWidth={1.6} />
+            </Link>
+          )}
         </nav>
 
         {/* Mobile menu trigger */}
@@ -104,35 +94,28 @@ export function PortalNavbar({ activePath }: PortalNavbarProps) {
       {open && (
         <div className="border-t border-[var(--hairline)] bg-white px-6 py-5 md:hidden">
           <nav className="flex flex-col gap-1" aria-label="Navigasi seluler portal">
-            {PORTAL_LINKS.map((link) => {
-              const isActive = link.href === activePath;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setOpen(false)}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`flex h-11 items-center justify-between border-b border-[var(--hairline)] text-[15px] ${
-                    isActive
-                      ? "font-medium text-[var(--accent)]"
-                      : "text-[var(--ink-secondary)] hover:text-[var(--ink)]"
-                  }`}
-                >
-                  <span>{link.label}</span>
-                  {isActive && (
-                    <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
-                  )}
-                </Link>
-              );
-            })}
-            <Link
-              href="/beranda#penawaran"
-              onClick={() => setOpen(false)}
-              className="mt-4 inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-[var(--navy)] px-5 text-[14px] font-medium text-white"
-            >
-              <span>Minta penawaran</span>
-              <ArrowUpRight size={15} strokeWidth={1.6} />
-            </Link>
+            {PORTAL_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setOpen(false)}
+                className="flex h-11 items-center justify-between border-b border-[var(--hairline)] text-[15px] text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+              >
+                <span>{link.label}</span>
+              </Link>
+            ))}
+            {rightSlot ? (
+              <div className="mt-4">{rightSlot}</div>
+            ) : (
+              <Link
+                href="/beranda#penawaran"
+                onClick={() => setOpen(false)}
+                className="mt-4 inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-[var(--navy)] px-5 text-[14px] font-medium text-white"
+              >
+                <span>Minta penawaran</span>
+                <ArrowUpRight size={15} strokeWidth={1.6} />
+              </Link>
+            )}
           </nav>
         </div>
       )}

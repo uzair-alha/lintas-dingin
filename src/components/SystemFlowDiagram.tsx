@@ -60,7 +60,8 @@ export function SystemFlowDiagram() {
               Setujui & tugaskan
             </h3>
             <p className="mt-1.5 text-[13px] leading-[1.55] text-slate-300">
-              Pilih armada & supir tersedia, terbitkan kode akses 6 karakter, dan siapkan pesan konfirmasi.
+              Pilih 1 atau lebih armada (wajib 2 supir per mobil), terbitkan
+              kode akses 6 karakter, serta kelola CRUD armada dan supir.
             </p>
           </div>
           <div className="mt-4 flex items-center gap-1.5 border-t border-white/15 pt-3 text-[12px] font-medium text-[var(--accent-ice)]">
@@ -87,10 +88,12 @@ export function SystemFlowDiagram() {
               </span>
             </div>
             <h3 className="mt-4 text-[16px] font-semibold text-[var(--ink)]">
-              Tahap & log suhu
+              Tahap, suhu & chat
             </h3>
             <p className="mt-1.5 text-[13px] leading-[1.55] text-[var(--ink-secondary)]">
-              Supir memperbarui tahap dan mencatat suhu per checkpoint. Saat Serah terima (POD) selesai, armada & supir otomatis kembali Tersedia.
+              Supir Utama & Pengganti memperbarui tahap, mencatat suhu, dan
+              koordinasi lewat chat privat. Saat POD selesai, semua armada &
+              supir kembali Tersedia.
             </p>
           </div>
           <div className="mt-4 flex items-center gap-1.5 border-t border-[var(--hairline)] pt-3 text-[12px] font-medium text-[var(--accent)]">
@@ -117,10 +120,11 @@ export function SystemFlowDiagram() {
               </span>
             </div>
             <h3 className="mt-4 text-[16px] font-semibold text-[var(--ink)]">
-              Pantau pengiriman
+              Pantau, PDF & ulasan
             </h3>
             <p className="mt-1.5 text-[13px] leading-[1.55] text-[var(--ink-secondary)]">
-              Masuk dengan kode pengiriman & kode akses untuk melihat timeline, kurva suhu, dan ringkasan POD.
+              Pantau progres & kurva suhu secara privat, unduh laporan audit
+              PDF, chat tim supir, dan beri ulasan setelah pengiriman selesai.
             </p>
           </div>
           <div className="mt-4 flex items-center gap-1.5 border-t border-[#16a34a]/20 pt-3 text-[12px] font-medium text-[#15803d]">
@@ -171,10 +175,12 @@ export function SystemFlowDiagram() {
             </span>
             <div className="min-w-0">
               <p className="text-[14px] font-semibold text-[var(--ink)]">
-                Supir & Ketersediaan
+                Tim 2 Supir & Feedback
               </p>
               <p className="mt-1 text-[13px] leading-[1.55] text-[var(--ink-secondary)]">
-                Terikat satu pengiriman aktif. Supir berstatus Bertugas atau Libur dikunci otomatis agar tidak terjadi double-booking.
+                Setiap mobil wajib diisi 1 Supir Utama dan 1 Supir Pengganti.
+                Keduanya otomatis terkunci anti double-booking dan saling
+                memberi feedback setelah POD selesai.
               </p>
             </div>
           </div>

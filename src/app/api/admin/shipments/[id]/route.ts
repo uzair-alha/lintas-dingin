@@ -5,6 +5,7 @@ import {
 } from "@/lib/auth/admin-session";
 import { buildShipmentNotifications } from "@/lib/notifications";
 import {
+  approveAndAssignMultiShipment,
   approveAndAssignShipment,
   rejectShipment,
   RpcDomainError,
@@ -79,6 +80,61 @@ export async function PATCH(
 
   try {
     if (action === "approve") {
+      if (Array.isArray(body.assignments) && body.assignments.length > 0) {
+        const scheduledDeparture =
+          typeof body.scheduledDeparture === "string"
+            ? body.scheduledDeparture.trim()
+            : "";
+        const estimatedArrival =
+          typeof body.estimatedArrival === "string" &&
+          body.estimatedArrival.trim()
+            ? body.estimatedArrival.trim()
+            : null;
+        const estimatedTariffIdr =
+          typeof body.estimatedTariffIdr === "number"
+            ? body.estimatedTariffIdr
+            : 0;
+        const adminNotes =
+          typeof body.adminNotes === "string" ? body.adminNotes.trim() : "";
+
+        const assignments = body.assignments
+          .filter(
+            (item): item is Record<string, unknown> =>
+              typeof item === "object" && item !== null,
+          )
+          .map((item) => ({
+            fleetUnitId:
+              typeof item.fleetUnitId === "string"
+                ? item.fleetUnitId.trim()
+                : "",
+            driverId:
+              typeof item.driverId === "string" ? item.driverId.trim() : "",
+            coDriverId:
+              typeof item.coDriverId === "string" ? item.coDriverId.trim() : "",
+          }));
+
+        if (assignments.length === 0 || !scheduledDeparture) {
+          return NextResponse.json(
+            {
+              error:
+                "Minimal satu armada dengan 2 supir dan jadwal berangkat wajib diisi.",
+              code: "ASSIGNMENTS_REQUIRED",
+            },
+            { status: 400 },
+          );
+        }
+
+        const shipment = await approveAndAssignMultiShipment(shipmentId, {
+          assignments,
+          scheduledDeparture,
+          estimatedArrival,
+          estimatedTariffIdr,
+          adminNotes,
+        });
+        const notifications = buildShipmentNotifications(shipment);
+        return NextResponse.json({ shipment, notifications }, { status: 200 });
+      }
+
       const parsed = validateApproveInput(body);
       if (!parsed.ok) {
         return NextResponse.json(

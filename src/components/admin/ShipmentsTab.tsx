@@ -16,10 +16,17 @@ import {
   ArrowRight,
   MessageSquare,
   Mail,
+  FileDown,
+  Plus,
+  Trash2,
+  Star,
 } from "lucide-react";
+import { downloadShipmentAuditPdf } from "@/lib/pdf/audit-report";
+import { ShipmentChatPanel } from "@/components/ShipmentChatPanel";
 import {
   SHIPMENT_STAGES,
   type AdminShipment,
+  type AssignmentPairInput,
   type DriverRecord,
   type FleetUnitRecord,
   type ShipmentStage,
@@ -149,6 +156,19 @@ function ShipmentDetailPanel({
   const defaultSchedule = getDefaultScheduleFromCreatedAt(shipment.createdAt);
 
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [assignmentPairs, setAssignmentPairs] = useState<AssignmentPairInput[]>(
+    () => {
+      const availFleet = fleetUnits.find((f) => f.status === "Tersedia")?.id ?? "";
+      const availDrivers = drivers.filter((d) => d.status === "Tersedia");
+      return [
+        {
+          fleetUnitId: availFleet,
+          driverId: availDrivers[0]?.id ?? "",
+          coDriverId: availDrivers[1]?.id ?? "",
+        },
+      ];
+    },
+  );
   const [fleetUnitId, setFleetUnitId] = useState(
     () => fleetUnits.find((f) => f.status === "Tersedia")?.id ?? "",
   );
@@ -227,14 +247,40 @@ function ShipmentDetailPanel({
     setActionError("");
     setActionSuccess("");
 
-    if (!effectiveFleetUnitId) {
-      setActionError("Pilih unit armada yang berstatus Tersedia.");
+    if (assignmentPairs.length === 0) {
+      setActionError("Tambahkan minimal 1 armada beserta 2 supir.");
       return;
     }
-    if (!effectiveDriverId) {
-      setActionError("Pilih supir yang berstatus Tersedia.");
-      return;
+
+    const usedFleets = new Set<string>();
+    const usedDrivers = new Set<string>();
+    for (let i = 0; i < assignmentPairs.length; i += 1) {
+      const pair = assignmentPairs[i];
+      if (!pair.fleetUnitId || !pair.driverId || !pair.coDriverId) {
+        setActionError(
+          `Baris armada ${i + 1} belum lengkap (wajib 1 armada + 1 Supir Utama + 1 Supir Pengganti).`,
+        );
+        return;
+      }
+      if (pair.driverId === pair.coDriverId) {
+        setActionError(
+          `Armada ${i + 1}: Supir Utama dan Supir Pengganti harus orang yang berbeda.`,
+        );
+        return;
+      }
+      if (usedFleets.has(pair.fleetUnitId)) {
+        setActionError(`Unit armada pada baris ${i + 1} sudah dipilih di baris lain.`);
+        return;
+      }
+      if (usedDrivers.has(pair.driverId) || usedDrivers.has(pair.coDriverId)) {
+        setActionError(`Supir pada baris ${i + 1} sudah ditugaskan di armada lain.`);
+        return;
+      }
+      usedFleets.add(pair.fleetUnitId);
+      usedDrivers.add(pair.driverId);
+      usedDrivers.add(pair.coDriverId);
     }
+
     if (!scheduledDeparture) {
       setActionError("Jadwal keberangkatan wajib diisi.");
       return;
@@ -282,8 +328,9 @@ function ShipmentDetailPanel({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             action: "approve",
-            fleetUnitId: effectiveFleetUnitId,
-            driverId: effectiveDriverId,
+            assignments: assignmentPairs,
+            fleetUnitId: assignmentPairs[0].fleetUnitId || effectiveFleetUnitId,
+            driverId: assignmentPairs[0].driverId || effectiveDriverId,
             scheduledDeparture: departureIso,
             estimatedArrival: arrivalIso,
             estimatedTariffIdr: tariffNumber,
@@ -528,8 +575,8 @@ function ShipmentDetailPanel({
 
       {/* Overview Card */}
       <div className="rounded-xl border border-[var(--hairline)] bg-white p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--hairline)] pb-5">
-          <div>
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[var(--hairline)] pb-5 md:flex-nowrap">
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <span className="text-[15px] font-semibold text-[var(--accent)] tabular-nums">
                 {shipment.trackingCode}
@@ -544,6 +591,34 @@ function ShipmentDetailPanel({
                   {shipment.stage}
                 </span>
               )}
+              {shipment.accessCode &&
+                (shipment.status === "Disetujui" ||
+                  shipment.status === "Selesai") && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void copyText("accessCode", shipment.accessCode ?? "")
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink)] tabular-nums transition-colors hover:bg-[var(--bg-stone)]"
+                    title="Salin kode akses klien"
+                  >
+                    <span className="text-[var(--ink-muted)]">Akses:</span>
+                    <span>{shipment.accessCode}</span>
+                    {copiedKey === "accessCode" ? (
+                      <Check
+                        size={12}
+                        strokeWidth={2}
+                        className="text-[#16a34a]"
+                      />
+                    ) : (
+                      <Copy
+                        size={12}
+                        strokeWidth={1.6}
+                        className="text-[var(--ink-muted)]"
+                      />
+                    )}
+                  </button>
+                )}
             </div>
             <h2 className="mt-2 text-[22px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
               {shipment.companyName}
@@ -553,13 +628,23 @@ function ShipmentDetailPanel({
             </p>
           </div>
 
-          <Link
-            href={`/pantau/${encodeURIComponent(shipment.trackingCode)}`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] px-3.5 text-[12px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--bg-stone)]"
-          >
-            <span>Buka portal klien</span>
-            <ExternalLink size={14} strokeWidth={1.5} />
-          </Link>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => downloadShipmentAuditPdf(shipment)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--navy)] px-3.5 text-[12px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
+            >
+              <FileDown size={14} strokeWidth={1.6} />
+              <span>Unduh PDF</span>
+            </button>
+            <Link
+              href={`/pantau/${encodeURIComponent(shipment.trackingCode)}`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] px-3.5 text-[12px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--bg-stone)]"
+            >
+              <span>Buka portal klien</span>
+              <ExternalLink size={14} strokeWidth={1.5} />
+            </Link>
+          </div>
         </div>
 
         <dl className="mt-5 grid gap-4 text-[14px] sm:grid-cols-2">
@@ -581,7 +666,28 @@ function ShipmentDetailPanel({
             <dt className="text-[12px] text-[var(--ink-muted)]">Frekuensi</dt>
             <dd className="mt-1 text-[var(--ink)]">{shipment.frequency}</dd>
           </div>
-          <div>
+          {(shipment.status === "Disetujui" ||
+            shipment.status === "Selesai") && (
+            <>
+              <div>
+                <dt className="text-[12px] text-[var(--ink-muted)]">
+                  Jadwal berangkat
+                </dt>
+                <dd className="mt-1 text-[var(--ink)] tabular-nums">
+                  {formatWibDateTime(shipment.scheduledDeparture)}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-[12px] text-[var(--ink-muted)]">
+                  Estimasi tiba
+                </dt>
+                <dd className="mt-1 text-[var(--ink)] tabular-nums">
+                  {formatWibDateTime(shipment.estimatedArrival)}
+                </dd>
+              </div>
+            </>
+          )}
+          <div className="sm:col-span-2">
             <dt className="text-[12px] text-[var(--ink-muted)]">
               Catatan muatan
             </dt>
@@ -593,43 +699,42 @@ function ShipmentDetailPanel({
           {(shipment.status === "Disetujui" ||
             shipment.status === "Selesai") && (
             <>
-              <div className="border-t border-[var(--hairline)] pt-4">
-                <dt className="text-[12px] text-[var(--ink-muted)]">
-                  Unit armada ditugaskan
-                </dt>
-                <dd className="mt-1 font-medium text-[var(--ink)] tabular-nums">
-                  {shipment.fleetUnit
-                    ? `${shipment.fleetUnit.code} - ${shipment.fleetUnit.name}`
-                    : "Belum ditetapkan"}
-                </dd>
-              </div>
-              <div className="border-t border-[var(--hairline)] pt-4">
-                <dt className="text-[12px] text-[var(--ink-muted)]">
-                  Supir bertugas
-                </dt>
-                <dd className="mt-1 font-medium text-[var(--ink)] tabular-nums">
-                  {shipment.driver
-                    ? `${shipment.driver.name} (${shipment.driver.phone})`
-                    : "Belum ditetapkan"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[12px] text-[var(--ink-muted)]">
-                  Jadwal berangkat
-                </dt>
-                <dd className="mt-1 text-[var(--ink)] tabular-nums">
-                  {formatWibDateTime(shipment.scheduledDeparture)}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[12px] text-[var(--ink-muted)]">
-                  Estimasi tiba & tarif
-                </dt>
-                <dd className="mt-1 text-[var(--ink)] tabular-nums">
-                  {formatWibDateTime(shipment.estimatedArrival)} ·{" "}
-                  {formatIdr(shipment.estimatedTariffIdr)}
-                </dd>
-              </div>
+              {(shipment.assignments?.length ?? 0) > 0 && (
+                <div className="border-t border-[var(--hairline)] pt-4 sm:col-span-2">
+                  <dt className="text-[12px] text-[var(--ink-muted)]">
+                    Tim armada & pengemudi ({shipment.assignments?.length} mobil
+                    · {(shipment.assignments?.length ?? 0) * 2} supir)
+                  </dt>
+                  <dd className="mt-2.5 grid gap-3 sm:grid-cols-2">
+                    {(shipment.assignments ?? []).map((pair, idx) => (
+                      <div
+                        key={pair.id}
+                        className="rounded-lg border border-[var(--hairline)] bg-[var(--bg-stone)]/60 p-3.5 text-[13px]"
+                      >
+                        <p className="font-semibold text-[var(--ink)]">
+                          Armada {idx + 1}: {pair.fleetUnit.code} (
+                          {pair.fleetUnit.name})
+                        </p>
+                        <p className="mt-1 text-[var(--ink-secondary)]">
+                          Utama:{" "}
+                          <span className="font-medium text-[var(--ink)]">
+                            {pair.driver.name}
+                          </span>{" "}
+                          ({pair.driver.code})
+                        </p>
+                        <p className="text-[var(--ink-secondary)]">
+                          Pengganti:{" "}
+                          <span className="font-medium text-[var(--ink)]">
+                            {pair.coDriver.name}
+                          </span>{" "}
+                          ({pair.coDriver.code})
+                        </p>
+                      </div>
+                    ))}
+                  </dd>
+                </div>
+              )}
+
               {shipment.adminNotes && (
                 <div className="sm:col-span-2">
                   <dt className="text-[12px] text-[var(--ink-muted)]">
@@ -640,6 +745,15 @@ function ShipmentDetailPanel({
                   </dd>
                 </div>
               )}
+
+              <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-[var(--hairline)] pt-4 sm:col-span-2">
+                <dt className="text-[13px] font-medium text-[var(--ink)]">
+                  Estimasi tarif
+                </dt>
+                <dd className="text-[18px] font-semibold tracking-[-0.015em] text-[var(--navy)] tabular-nums">
+                  {formatIdr(shipment.estimatedTariffIdr)}
+                </dd>
+              </div>
             </>
           )}
 
@@ -699,76 +813,191 @@ function ShipmentDetailPanel({
               terkunci otomatis dan tidak dapat dipilih.
             </p>
 
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="assign-fleet"
-                  className="text-[13px] font-medium text-[var(--ink)]"
+            <div className="mt-5 space-y-4">
+              {assignmentPairs.map((pair, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-xl border border-[var(--hairline)] bg-[var(--bg-stone)]/45 p-4"
                 >
-                  Unit armada
-                </label>
-                <select
-                  id="assign-fleet"
-                  value={effectiveFleetUnitId}
-                  onChange={(e) => setFleetUnitId(e.target.value)}
-                  disabled={actionBusy !== null}
-                  className="h-10 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
-                >
-                  <option value="">Pilih unit armada tersedia</option>
-                  {fleetUnits.map((unit) => {
-                    const locked =
-                      unit.status === "Perawatan" || unit.status === "Bertugas";
-                    const lockReason =
-                      unit.status === "Bertugas" && unit.activeShipmentCode
-                        ? `Bertugas ${unit.activeShipmentCode} - terkunci`
-                        : `${unit.status} - terkunci`;
-                    return (
-                      <option key={unit.id} value={unit.id} disabled={locked}>
-                        {locked
-                          ? `${unit.code} - ${unit.name} (${lockReason})`
-                          : `${unit.code} - ${unit.name} (${unit.capacityKg} kg, ${unit.tempRange})`}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="assign-driver"
-                  className="text-[13px] font-medium text-[var(--ink)]"
-                >
-                  Supir bertugas
-                </label>
-                <select
-                  id="assign-driver"
-                  value={effectiveDriverId}
-                  onChange={(e) => setDriverId(e.target.value)}
-                  disabled={actionBusy !== null}
-                  className="h-10 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
-                >
-                  <option value="">Pilih supir tersedia</option>
-                  {drivers.map((driver) => {
-                    const locked =
-                      driver.status === "Bertugas" || driver.status === "Libur";
-                    const lockReason =
-                      driver.status === "Bertugas" && driver.activeShipmentCode
-                        ? `Bertugas ${driver.activeShipmentCode} - terkunci`
-                        : `${driver.status} - terkunci`;
-                    return (
-                      <option
-                        key={driver.id}
-                        value={driver.id}
-                        disabled={locked}
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-semibold text-[var(--ink)]">
+                      Armada {idx + 1} (wajib 2 supir)
+                    </span>
+                    {assignmentPairs.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAssignmentPairs((prev) =>
+                            prev.filter((_, i) => i !== idx),
+                          )
+                        }
+                        className="inline-flex items-center gap-1 text-[12px] font-medium text-[#b91c1c] hover:underline"
                       >
-                        {locked
-                          ? `${driver.name} (${lockReason})`
-                          : `${driver.name} - ${driver.homeHub} (${driver.licenseType})`}
-                      </option>
-                    );
-                  })}
-                </select>
-              </div>
+                        <Trash2 size={13} strokeWidth={1.6} />
+                        <span>Hapus</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[12px] font-medium text-[var(--ink)]">
+                        Unit armada
+                      </label>
+                      <select
+                        value={pair.fleetUnitId}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setAssignmentPairs((prev) =>
+                            prev.map((row, i) =>
+                              i === idx ? { ...row, fleetUnitId: val } : row,
+                            ),
+                          );
+                          if (idx === 0) setFleetUnitId(val);
+                        }}
+                        disabled={actionBusy !== null}
+                        className="h-10 rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[13px] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+                      >
+                        <option value="">Pilih armada tersedia</option>
+                        {fleetUnits.map((unit) => {
+                          const locked =
+                            unit.status === "Perawatan" ||
+                            unit.status === "Bertugas";
+                          const usedElsewhere = assignmentPairs.some(
+                            (r, ri) => ri !== idx && r.fleetUnitId === unit.id,
+                          );
+                          return (
+                            <option
+                              key={unit.id}
+                              value={unit.id}
+                              disabled={locked || usedElsewhere}
+                            >
+                              {locked
+                                ? `${unit.code} - ${unit.name} (${unit.status})`
+                                : usedElsewhere
+                                  ? `${unit.code} - ${unit.name} (dipilih)`
+                                  : `${unit.code} - ${unit.name} (${unit.capacityKg} kg)`}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[12px] font-medium text-[var(--ink)]">
+                        Supir Utama
+                      </label>
+                      <select
+                        value={pair.driverId}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setAssignmentPairs((prev) =>
+                            prev.map((row, i) =>
+                              i === idx ? { ...row, driverId: val } : row,
+                            ),
+                          );
+                          if (idx === 0) setDriverId(val);
+                        }}
+                        disabled={actionBusy !== null}
+                        className="h-10 rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[13px] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+                      >
+                        <option value="">Pilih Supir Utama</option>
+                        {drivers.map((driver) => {
+                          const locked =
+                            driver.status === "Bertugas" ||
+                            driver.status === "Libur";
+                          const used =
+                            pair.coDriverId === driver.id ||
+                            assignmentPairs.some(
+                              (r, ri) =>
+                                ri !== idx &&
+                                (r.driverId === driver.id ||
+                                  r.coDriverId === driver.id),
+                            );
+                          return (
+                            <option
+                              key={driver.id}
+                              value={driver.id}
+                              disabled={locked || used}
+                            >
+                              {locked
+                                ? `${driver.code} · ${driver.name} (${driver.status})`
+                                : used
+                                  ? `${driver.code} · ${driver.name} (dipilih)`
+                                  : `${driver.code} · ${driver.name}`}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <label className="text-[12px] font-medium text-[var(--ink)]">
+                        Supir Pengganti / Kru
+                      </label>
+                      <select
+                        value={pair.coDriverId}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setAssignmentPairs((prev) =>
+                            prev.map((row, i) =>
+                              i === idx ? { ...row, coDriverId: val } : row,
+                            ),
+                          );
+                        }}
+                        disabled={actionBusy !== null}
+                        className="h-10 rounded-lg border border-[var(--hairline-strong)] bg-white px-3 text-[13px] text-[var(--ink)] focus:border-[var(--accent)] focus:outline-none"
+                      >
+                        <option value="">Pilih Supir Pengganti</option>
+                        {drivers.map((driver) => {
+                          const locked =
+                            driver.status === "Bertugas" ||
+                            driver.status === "Libur";
+                          const used =
+                            pair.driverId === driver.id ||
+                            assignmentPairs.some(
+                              (r, ri) =>
+                                ri !== idx &&
+                                (r.driverId === driver.id ||
+                                  r.coDriverId === driver.id),
+                            );
+                          return (
+                            <option
+                              key={driver.id}
+                              value={driver.id}
+                              disabled={locked || used}
+                            >
+                              {locked
+                                ? `${driver.code} · ${driver.name} (${driver.status})`
+                                : used
+                                  ? `${driver.code} · ${driver.name} (dipilih)`
+                                  : `${driver.code} · ${driver.name}`}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              <button
+                type="button"
+                disabled={actionBusy !== null}
+                onClick={() =>
+                  setAssignmentPairs((prev) => [
+                    ...prev,
+                    { fleetUnitId: "", driverId: "", coDriverId: "" },
+                  ])
+                }
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] bg-white px-4 text-[12px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--bg-stone)]"
+              >
+                <Plus size={14} strokeWidth={1.8} />
+                <span>Tambah armada lain (+2 supir)</span>
+              </button>
+            </div>
+
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
 
               <div className="flex flex-col gap-1.5">
                 <label
@@ -1376,6 +1605,59 @@ function ShipmentDetailPanel({
           </div>
         </div>
       )}
+
+      {/* Read-only Client <-> Driver Chat Log */}
+      {(shipment.status === "Disetujui" || shipment.status === "Selesai") && (
+        <ShipmentChatPanel
+          title="Pantauan obrolan klien & supir"
+          subtitle="Tampilan baca saja untuk pemantauan tim dispatch."
+          messages={shipment.messages ?? []}
+          selfRole="admin"
+          readOnly
+        />
+      )}
+
+      {/* Feedback Summary */}
+      {(shipment.feedbacks?.length ?? 0) > 0 && (
+        <div className="rounded-xl border border-[var(--hairline)] bg-white p-6">
+          <h3 className="text-[16px] font-semibold text-[var(--ink)]">
+            Feedback & evaluasi ({shipment.feedbacks?.length})
+          </h3>
+          <div className="mt-4 space-y-3">
+            {(shipment.feedbacks ?? []).map((fb) => (
+              <div
+                key={fb.id}
+                className="rounded-lg border border-[var(--hairline)] bg-[var(--bg-stone)]/50 p-4 text-[13px]"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-medium text-[var(--ink)]">
+                    {fb.feedbackType === "client_service"
+                      ? `Ulasan Klien: ${fb.authorName}`
+                      : `Evaluasi Rekan: ${fb.authorName} ke ${fb.targetName ?? "rekan"}`}
+                  </div>
+                  <div className="flex items-center gap-0.5">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        size={14}
+                        strokeWidth={1.6}
+                        className={
+                          star <= fb.rating
+                            ? "fill-[#d97706] text-[#d97706]"
+                            : "text-slate-300"
+                        }
+                      />
+                    ))}
+                  </div>
+                </div>
+                {fb.comment && (
+                  <p className="mt-2 text-[var(--ink-secondary)]">{fb.comment}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1434,29 +1716,20 @@ export function ShipmentsTab({
         >
           {STATUS_FILTERS.map((filter) => {
             const active = statusFilter === filter;
-            const count =
-              filter === "Semua"
-                ? shipments.length
-                : shipments.filter((s) => s.status === filter).length;
+            const displayLabel =
+              filter === "Menunggu tinjauan" ? "Menunggu" : filter;
             return (
               <button
                 key={filter}
                 type="button"
                 onClick={() => setStatusFilter(filter)}
-                className={`inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-[13px] transition-colors ${
+                className={`inline-flex h-9 items-center rounded-full px-4 text-[13px] transition-colors ${
                   active
                     ? "bg-[var(--navy)] font-medium text-white"
                     : "border border-[var(--hairline)] bg-[var(--bg-stone)]/60 text-[var(--ink-secondary)] hover:bg-[var(--bg-stone)] hover:text-[var(--ink)]"
                 }`}
               >
-                <span>{filter}</span>
-                <span
-                  className={`tabular-nums text-[11px] ${
-                    active ? "text-white/80" : "text-[var(--ink-muted)]"
-                  }`}
-                >
-                  {count}
-                </span>
+                {displayLabel}
               </button>
             );
           })}

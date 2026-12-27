@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { PortalNavbar } from "@/components/PortalNavbar";
 import { AdminLoginCard } from "@/components/admin/AdminLoginCard";
 import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
+import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
 import {
   isAdminAuthenticated,
   shouldShowDemoPinHint,
@@ -48,22 +49,42 @@ async function AdminGate() {
 
   if (!authenticated) {
     const showDemoHint = shouldShowDemoPinHint();
-    return <AdminLoginCard showDemoHint={showDemoHint} />;
+    return (
+      <>
+        <PortalNavbar activePath="/admin" />
+        <main>
+          <AdminLoginCard showDemoHint={showDemoHint} />
+        </main>
+      </>
+    );
   }
 
   const dashboardData = await getAdminDashboardData();
-  return <AdminDashboardClient initialData={dashboardData} />;
+  return (
+    <>
+      <PortalNavbar activePath="/admin" rightSlot={<AdminLogoutButton />} />
+      <main>
+        <AdminDashboardClient initialData={dashboardData} />
+      </main>
+    </>
+  );
 }
 
 export default function AdminPage() {
   return (
     <div className="min-h-screen bg-[var(--bg-stone)] text-[var(--ink)]">
-      <PortalNavbar activePath="/admin" />
-      <main>
-        <Suspense fallback={<AdminLoadingSkeleton />}>
-          <AdminGate />
-        </Suspense>
-      </main>
+      <Suspense
+        fallback={
+          <>
+            <PortalNavbar activePath="/admin" />
+            <main>
+              <AdminLoadingSkeleton />
+            </main>
+          </>
+        }
+      >
+        <AdminGate />
+      </Suspense>
     </div>
   );
 }

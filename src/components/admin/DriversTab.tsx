@@ -268,11 +268,7 @@ function DriverCard({
               <Check size={14} strokeWidth={1.8} />
               <span>Data supir tersimpan</span>
             </span>
-          ) : (
-            <span className="text-[var(--ink-muted)]">
-              Status Bertugas dikelola otomatis oleh sistem.
-            </span>
-          )}
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -581,20 +577,52 @@ export function DriversTab({
   onUnauthorized,
 }: DriversTabProps) {
   const [showAddForm, setShowAddForm] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"Semua" | DriverStatus>(
+    "Semua",
+  );
+
+  const filters: Array<"Semua" | DriverStatus> = [
+    "Semua",
+    "Tersedia",
+    "Bertugas",
+    "Libur",
+  ];
+  const filteredDrivers =
+    statusFilter === "Semua"
+      ? drivers
+      : drivers.filter((driver) => driver.status === statusFilter);
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[13px] text-[var(--ink-secondary)]">
-          Supir berstatus <span className="font-medium text-[var(--ink)]">Libur</span> atau{" "}
-          <span className="font-medium text-[var(--ink)]">Bertugas</span> otomatis
-          terkunci saat penugasan pengiriman.
-        </p>
+      <div className="flex flex-col justify-between gap-4 rounded-xl border border-[var(--hairline)] bg-white p-4 sm:flex-row sm:items-center">
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label="Filter status supir"
+        >
+          {filters.map((filter) => {
+            const active = statusFilter === filter;
+            return (
+              <button
+                key={filter}
+                type="button"
+                onClick={() => setStatusFilter(filter)}
+                className={`inline-flex h-9 items-center rounded-full px-4 text-[13px] transition-colors ${
+                  active
+                    ? "bg-[var(--navy)] font-medium text-white"
+                    : "border border-[var(--hairline)] bg-[var(--bg-stone)]/60 text-[var(--ink-secondary)] hover:bg-[var(--bg-stone)] hover:text-[var(--ink)]"
+                }`}
+              >
+                {filter}
+              </button>
+            );
+          })}
+        </div>
 
         <button
           type="button"
           onClick={() => setShowAddForm((prev) => !prev)}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--navy)] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
+          className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[var(--navy)] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
         >
           <Plus size={14} strokeWidth={1.8} />
           <span>{showAddForm ? "Tutup form" : "Tambah supir"}</span>
@@ -609,17 +637,23 @@ export function DriversTab({
         />
       )}
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        {drivers.map((driver) => (
-          <DriverCard
-            key={driver.id}
-            driver={driver}
-            onDriverUpdated={onDriverUpdated}
-            onDriverDeleted={onDriverDeleted}
-            onUnauthorized={onUnauthorized}
-          />
-        ))}
-      </div>
+      {filteredDrivers.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-[var(--hairline-strong)] bg-white p-8 text-center text-[13px] text-[var(--ink-muted)]">
+          Tidak ada data supir dengan status {statusFilter}.
+        </div>
+      ) : (
+        <div className="grid gap-5 lg:grid-cols-2">
+          {filteredDrivers.map((driver) => (
+            <DriverCard
+              key={driver.id}
+              driver={driver}
+              onDriverUpdated={onDriverUpdated}
+              onDriverDeleted={onDriverDeleted}
+              onUnauthorized={onUnauthorized}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

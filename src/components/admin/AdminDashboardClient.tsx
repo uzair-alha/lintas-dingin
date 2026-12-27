@@ -5,9 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   RefreshCw,
-  LogOut,
   ExternalLink,
   AlertCircle,
+  Inbox,
+  Navigation,
+  Truck,
+  UserCheck,
+  Package,
+  Users,
 } from "lucide-react";
 import type {
   AdminDashboardData,
@@ -37,7 +42,6 @@ export function AdminDashboardClient({
     useState<AdminDashboardData>(initialData);
   const [activeTab, setActiveTab] = useState<AdminTabId>("shipments");
   const [refreshing, setRefreshing] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
   const [globalError, setGlobalError] = useState("");
 
   if (prevInitialData !== initialData) {
@@ -84,17 +88,6 @@ export function AdminDashboardClient({
       if (!silent) {
         setRefreshing(false);
       }
-    }
-  }
-
-  async function handleLogout() {
-    setLoggingOut(true);
-    try {
-      await fetch("/api/admin/auth", {
-        method: "DELETE",
-      });
-    } finally {
-      router.refresh();
     }
   }
 
@@ -287,71 +280,63 @@ export function AdminDashboardClient({
   const tabs: {
     id: AdminTabId;
     label: string;
-    count: number;
+    icon: typeof Package;
   }[] = [
     {
       id: "shipments",
       label: "Permintaan & Pengiriman",
-      count: dashboardData.shipments.length,
+      icon: Package,
     },
     {
       id: "fleet",
       label: "Armada & Perawatan",
-      count: dashboardData.fleetUnits.length,
+      icon: Truck,
     },
     {
       id: "drivers",
       label: "Supir",
-      count: dashboardData.drivers.length,
+      icon: Users,
     },
   ];
 
   return (
     <div className="mx-auto max-w-[1360px] px-6 py-8 md:px-10 md:py-10">
-      {/* Header row */}
-      <div className="flex flex-wrap items-end justify-between gap-5">
-        <div>
-          <h1 className="text-[28px] font-medium tracking-[-0.025em] text-[var(--ink)] sm:text-[34px]">
-            Operasional Lintas Dingin
-          </h1>
-          <p className="mt-1.5 text-[14px] text-[var(--ink-secondary)]">
-            Peninjauan penawaran, penugasan armada dan supir, serta pencatatan
-            suhu kabin.
-          </p>
-        </div>
+      {/* Clean solid Maritime Navy Header Band (no blur glow) */}
+      <div className="rounded-2xl bg-[var(--navy)] p-6 text-white sm:p-8">
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <div>
+            <h1 className="text-[28px] font-medium tracking-[-0.025em] text-white sm:text-[34px]">
+              Operasional Lintas Dingin
+            </h1>
+            <p className="mt-1.5 text-[14px] text-slate-300">
+              Peninjauan penawaran, penugasan armada dan supir, pencatatan suhu
+              kabin, serta arsip laporan audit PDF.
+            </p>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => void refreshDashboard(false)}
-            disabled={refreshing}
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--hairline-strong)] bg-white px-4 text-[13px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--bg-stone)] disabled:opacity-60"
-          >
-            <RefreshCw
-              size={15}
-              strokeWidth={1.5}
-              className={refreshing ? "animate-spin" : ""}
-            />
-            <span>{refreshing ? "Memuat" : "Muat ulang"}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => void refreshDashboard(false)}
+              disabled={refreshing}
+              className="inline-flex h-10 items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 text-[13px] font-medium text-white transition-colors hover:bg-white/15 disabled:opacity-60"
+            >
+              <RefreshCw
+                size={15}
+                strokeWidth={1.5}
+                className={refreshing ? "animate-spin" : ""}
+              />
+              <span>{refreshing ? "Memuat" : "Muat ulang"}</span>
+            </button>
 
-          <Link
-            href="/pantau"
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-[var(--hairline-strong)] bg-white px-4 text-[13px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--bg-stone)]"
-          >
-            <span>Portal pantau</span>
-            <ExternalLink size={15} strokeWidth={1.5} />
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => void handleLogout()}
-            disabled={loggingOut}
-            className="inline-flex h-10 items-center gap-2 rounded-full bg-[var(--navy)] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)] disabled:opacity-60"
-          >
-            <LogOut size={15} strokeWidth={1.5} />
-            <span>{loggingOut ? "Keluar" : "Keluar"}</span>
-          </button>
+            <Link
+              href="/pantau"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-medium text-[var(--navy)] transition-colors hover:bg-slate-100"
+            >
+              <span>Portal pantau</span>
+              <ExternalLink size={15} strokeWidth={1.5} />
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -365,42 +350,129 @@ export function AdminDashboardClient({
         </div>
       )}
 
-      {/* Unified quiet KPI ledger strip */}
-      <div className="mt-7 grid divide-y divide-[var(--hairline)] rounded-xl border border-[var(--hairline)] bg-white sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
-        <div className="p-5 sm:p-6">
-          <p className="text-[13px] text-[var(--ink-muted)]">Permintaan baru</p>
-          <p className="mt-2.5 text-[32px] font-medium leading-none tracking-[-0.025em] text-[var(--ink)] tabular-nums">
+      {/* Uniform 4-column KPI strip with consistent progress bars & no Live pill */}
+      <div className="mt-6 grid divide-y divide-[var(--hairline)] overflow-hidden rounded-xl border border-[var(--hairline)] bg-white sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+        <div className="p-5 transition-colors hover:bg-[var(--bg-stone)]/40 sm:p-6">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] text-[var(--ink-muted)]">Permintaan baru</p>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#0284c7]/10 text-[var(--accent)]">
+              <Inbox size={15} strokeWidth={1.6} />
+            </span>
+          </div>
+          <p className="mt-3 text-[34px] font-medium leading-none tracking-[-0.025em] text-[var(--ink)] tabular-nums">
             {pendingCount}
+            <span className="text-[16px] font-normal text-[var(--ink-muted)]">
+              {" "}
+              / {dashboardData.shipments.length}
+            </span>
           </p>
+          <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-stone)]">
+            <div
+              className="h-full rounded-full bg-[var(--accent)] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{
+                width: `${
+                  dashboardData.shipments.length > 0
+                    ? Math.round(
+                        (pendingCount / dashboardData.shipments.length) * 100,
+                      )
+                    : 0
+                }%`,
+              }}
+            />
+          </div>
         </div>
 
-        <div className="p-5 sm:p-6">
-          <p className="text-[13px] text-[var(--ink-muted)]">Pengiriman aktif</p>
-          <p className="mt-2.5 text-[32px] font-medium leading-none tracking-[-0.025em] text-[var(--ink)] tabular-nums">
+        <div className="p-5 transition-colors hover:bg-[var(--bg-stone)]/40 sm:p-6">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] text-[var(--ink-muted)]">Pengiriman aktif</p>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--navy)]/8 text-[var(--navy)]">
+              <Navigation size={15} strokeWidth={1.6} />
+            </span>
+          </div>
+          <p className="mt-3 text-[34px] font-medium leading-none tracking-[-0.025em] text-[var(--ink)] tabular-nums">
             {activeShipmentCount}
+            <span className="text-[16px] font-normal text-[var(--ink-muted)]">
+              {" "}
+              / {dashboardData.shipments.length}
+            </span>
           </p>
+          <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-stone)]">
+            <div
+              className="h-full rounded-full bg-[var(--navy)] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{
+                width: `${
+                  dashboardData.shipments.length > 0
+                    ? Math.round(
+                        (activeShipmentCount / dashboardData.shipments.length) *
+                          100,
+                      )
+                    : 0
+                }%`,
+              }}
+            />
+          </div>
         </div>
 
-        <div className="p-5 sm:p-6">
-          <p className="text-[13px] text-[var(--ink-muted)]">Armada tersedia</p>
-          <p className="mt-2.5 text-[32px] font-medium leading-none tracking-[-0.025em] text-[var(--ink)] tabular-nums">
+        <div className="p-5 transition-colors hover:bg-[var(--bg-stone)]/40 sm:p-6">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] text-[var(--ink-muted)]">Armada tersedia</p>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#16a34a]/10 text-[#15803d]">
+              <Truck size={15} strokeWidth={1.6} />
+            </span>
+          </div>
+          <p className="mt-3 text-[34px] font-medium leading-none tracking-[-0.025em] text-[var(--ink)] tabular-nums">
             {availableFleetCount}
             <span className="text-[16px] font-normal text-[var(--ink-muted)]">
               {" "}
               / {dashboardData.fleetUnits.length}
             </span>
           </p>
+          <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-stone)]">
+            <div
+              className="h-full rounded-full bg-[#16a34a] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{
+                width: `${
+                  dashboardData.fleetUnits.length > 0
+                    ? Math.round(
+                        (availableFleetCount / dashboardData.fleetUnits.length) *
+                          100,
+                      )
+                    : 0
+                }%`,
+              }}
+            />
+          </div>
         </div>
 
-        <div className="p-5 sm:p-6">
-          <p className="text-[13px] text-[var(--ink-muted)]">Supir tersedia</p>
-          <p className="mt-2.5 text-[32px] font-medium leading-none tracking-[-0.025em] text-[var(--ink)] tabular-nums">
+        <div className="p-5 transition-colors hover:bg-[var(--bg-stone)]/40 sm:p-6">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[13px] text-[var(--ink-muted)]">Supir tersedia</p>
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#16a34a]/10 text-[#15803d]">
+              <UserCheck size={15} strokeWidth={1.6} />
+            </span>
+          </div>
+          <p className="mt-3 text-[34px] font-medium leading-none tracking-[-0.025em] text-[var(--ink)] tabular-nums">
             {availableDriverCount}
             <span className="text-[16px] font-normal text-[var(--ink-muted)]">
               {" "}
               / {dashboardData.drivers.length}
             </span>
           </p>
+          <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-stone)]">
+            <div
+              className="h-full rounded-full bg-[#16a34a] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
+              style={{
+                width: `${
+                  dashboardData.drivers.length > 0
+                    ? Math.round(
+                        (availableDriverCount / dashboardData.drivers.length) *
+                          100,
+                      )
+                    : 0
+                }%`,
+              }}
+            />
+          </div>
         </div>
       </div>
 
@@ -416,6 +488,7 @@ export function AdminDashboardClient({
         >
           {tabs.map((tab) => {
             const active = activeTab === tab.id;
+            const Icon = tab.icon;
             return (
               <button
                 key={tab.id}
@@ -429,10 +502,12 @@ export function AdminDashboardClient({
                     : "text-[var(--ink-muted)] hover:text-[var(--ink)]"
                 }`}
               >
+                <Icon
+                  size={16}
+                  strokeWidth={active ? 1.8 : 1.5}
+                  className={active ? "text-[var(--accent)]" : ""}
+                />
                 <span>{tab.label}</span>
-                <span className="text-[12px] text-[var(--ink-muted)] tabular-nums">
-                  {tab.count}
-                </span>
                 <span
                   aria-hidden="true"
                   className={`absolute inset-x-0 bottom-[-1px] h-[2px] bg-[var(--navy)] transition-opacity ${
