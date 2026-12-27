@@ -185,6 +185,38 @@ export function AdminDashboardClient({
     }));
   }
 
+  function handleFleetCreated(createdUnit: FleetUnitRecord) {
+    setDashboardData((prev) => ({
+      ...prev,
+      fleetUnits: [...prev.fleetUnits, createdUnit].sort((a, b) =>
+        a.code.localeCompare(b.code),
+      ),
+    }));
+  }
+
+  function handleFleetDeleted(fleetUnitId: string) {
+    setDashboardData((prev) => ({
+      ...prev,
+      fleetUnits: prev.fleetUnits.filter((unit) => unit.id !== fleetUnitId),
+    }));
+  }
+
+  function handleDriverCreated(createdDriver: DriverRecord) {
+    setDashboardData((prev) => ({
+      ...prev,
+      drivers: [...prev.drivers, createdDriver].sort((a, b) =>
+        a.code.localeCompare(b.code),
+      ),
+    }));
+  }
+
+  function handleDriverDeleted(driverId: string) {
+    setDashboardData((prev) => ({
+      ...prev,
+      drivers: prev.drivers.filter((driver) => driver.id !== driverId),
+    }));
+  }
+
   function handleFleetUpdated(updatedUnit: FleetUnitRecord) {
     setDashboardData((prev) => ({
       ...prev,
@@ -429,7 +461,9 @@ export function AdminDashboardClient({
         {activeTab === "fleet" && (
           <FleetTab
             fleetUnits={dashboardData.fleetUnits}
+            onFleetCreated={handleFleetCreated}
             onFleetUpdated={handleFleetUpdated}
+            onFleetDeleted={handleFleetDeleted}
             onUnauthorized={handleUnauthorized}
           />
         )}
@@ -437,7 +471,9 @@ export function AdminDashboardClient({
         {activeTab === "drivers" && (
           <DriversTab
             drivers={dashboardData.drivers}
+            onDriverCreated={handleDriverCreated}
             onDriverUpdated={handleDriverUpdated}
+            onDriverDeleted={handleDriverDeleted}
             onUnauthorized={handleUnauthorized}
           />
         )}

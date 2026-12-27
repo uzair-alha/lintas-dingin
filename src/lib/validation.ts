@@ -2,6 +2,8 @@ import {
   SHIPMENT_STAGES,
   type AdvanceStageInput,
   type ApproveShipmentInput,
+  type CreateDriverInput,
+  type CreateFleetUnitInput,
   type CreateQuoteInput,
   type LogTemperatureInput,
   type RejectShipmentInput,
@@ -626,4 +628,236 @@ export function validateUpdateDriverInput(
   }
 
   return { ok: true, data: result };
+}
+
+export function validateCreateFleetUnitInput(
+  body: unknown,
+): ValidationResult<CreateFleetUnitInput> {
+  if (!isRecord(body)) {
+    return {
+      ok: false,
+      error: "Format data unit armada tidak valid.",
+      code: "INVALID_BODY",
+    };
+  }
+
+  const code =
+    typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
+  if (code.length < 2 || code.length > 24) {
+    return {
+      ok: false,
+      error: "Kode unit armada harus antara 2 hingga 24 karakter.",
+      code: "INVALID_FLEET_CODE",
+    };
+  }
+
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  if (name.length < 2 || name.length > 80) {
+    return {
+      ok: false,
+      error: "Nama unit armada harus antara 2 hingga 80 karakter.",
+      code: "INVALID_FLEET_NAME",
+    };
+  }
+
+  const capacityKg = body.capacityKg;
+  if (
+    typeof capacityKg !== "number" ||
+    !Number.isFinite(capacityKg) ||
+    !Number.isInteger(capacityKg) ||
+    capacityKg <= 0 ||
+    capacityKg > 100000
+  ) {
+    return {
+      ok: false,
+      error: "Kapasitas muatan (kg) harus berupa bilangan bulat lebih dari 0.",
+      code: "INVALID_FLEET_CAPACITY",
+    };
+  }
+
+  const volumeM3 = body.volumeM3;
+  if (
+    typeof volumeM3 !== "number" ||
+    !Number.isFinite(volumeM3) ||
+    volumeM3 <= 0 ||
+    volumeM3 > 500
+  ) {
+    return {
+      ok: false,
+      error: "Volume boks (m3) harus berupa angka lebih dari 0.",
+      code: "INVALID_FLEET_VOLUME",
+    };
+  }
+
+  const palletCapacity = body.palletCapacity;
+  if (
+    typeof palletCapacity !== "number" ||
+    !Number.isFinite(palletCapacity) ||
+    !Number.isInteger(palletCapacity) ||
+    palletCapacity <= 0 ||
+    palletCapacity > 100
+  ) {
+    return {
+      ok: false,
+      error: "Kapasitas palet harus berupa bilangan bulat lebih dari 0.",
+      code: "INVALID_FLEET_PALLET",
+    };
+  }
+
+  const tempRange =
+    typeof body.tempRange === "string" ? body.tempRange.trim() : "";
+  if (tempRange.length < 2 || tempRange.length > 60) {
+    return {
+      ok: false,
+      error: "Rentang suhu harus antara 2 hingga 60 karakter.",
+      code: "INVALID_TEMP_RANGE",
+    };
+  }
+
+  const bestFor = typeof body.bestFor === "string" ? body.bestFor.trim() : "";
+  if (bestFor.length < 2 || bestFor.length > 200) {
+    return {
+      ok: false,
+      error: "Peruntukan muatan harus antara 2 hingga 200 karakter.",
+      code: "INVALID_BEST_FOR",
+    };
+  }
+
+  const lastServiceDate = parseIsoDate(body.lastServiceDate);
+  if (!lastServiceDate) {
+    return {
+      ok: false,
+      error: "Tanggal servis terakhir harus berformat YYYY-MM-DD.",
+      code: "INVALID_SERVICE_DATE",
+    };
+  }
+
+  const nextCalibrationDate = parseIsoDate(body.nextCalibrationDate);
+  if (!nextCalibrationDate) {
+    return {
+      ok: false,
+      error: "Tanggal kalibrasi berikutnya harus berformat YYYY-MM-DD.",
+      code: "INVALID_CALIBRATION_DATE",
+    };
+  }
+
+  const maintenanceNotes =
+    typeof body.maintenanceNotes === "string"
+      ? body.maintenanceNotes.trim()
+      : "";
+  if (maintenanceNotes.length > 500) {
+    return {
+      ok: false,
+      error: "Catatan perawatan maksimal 500 karakter.",
+      code: "INVALID_MAINTENANCE_NOTES",
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      code,
+      name,
+      capacityKg,
+      volumeM3: Math.round(volumeM3 * 10) / 10,
+      palletCapacity,
+      tempRange,
+      bestFor,
+      lastServiceDate,
+      nextCalibrationDate,
+      maintenanceNotes,
+    },
+  };
+}
+
+export function validateCreateDriverInput(
+  body: unknown,
+): ValidationResult<CreateDriverInput> {
+  if (!isRecord(body)) {
+    return {
+      ok: false,
+      error: "Format data supir tidak valid.",
+      code: "INVALID_BODY",
+    };
+  }
+
+  const code =
+    typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
+  if (code.length < 2 || code.length > 24) {
+    return {
+      ok: false,
+      error: "Kode supir harus antara 2 hingga 24 karakter.",
+      code: "INVALID_DRIVER_CODE",
+    };
+  }
+
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  if (name.length < 2 || name.length > 80) {
+    return {
+      ok: false,
+      error: "Nama lengkap supir harus antara 2 hingga 80 karakter.",
+      code: "INVALID_DRIVER_NAME",
+    };
+  }
+
+  const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+  if (phone.length < 6 || phone.length > 32) {
+    return {
+      ok: false,
+      error: "Nomor telepon supir harus antara 6 hingga 32 karakter.",
+      code: "INVALID_DRIVER_PHONE",
+    };
+  }
+
+  const licenseType =
+    typeof body.licenseType === "string" ? body.licenseType.trim() : "";
+  if (licenseType.length < 2 || licenseType.length > 32) {
+    return {
+      ok: false,
+      error: "Jenis SIM harus antara 2 hingga 32 karakter.",
+      code: "INVALID_LICENSE_TYPE",
+    };
+  }
+
+  const homeHub = typeof body.homeHub === "string" ? body.homeHub.trim() : "";
+  if (homeHub.length < 2 || homeHub.length > 60) {
+    return {
+      ok: false,
+      error: "Hub asal harus antara 2 hingga 60 karakter.",
+      code: "INVALID_HOME_HUB",
+    };
+  }
+
+  const accessPinRaw =
+    typeof body.accessPin === "string" ? body.accessPin.trim() : "";
+  const accessPin = accessPinRaw || "1234";
+  if (accessPin.length < 4 || accessPin.length > 12) {
+    return {
+      ok: false,
+      error: "PIN aplikasi supir harus antara 4 hingga 12 karakter.",
+      code: "INVALID_DRIVER_PIN",
+    };
+  }
+
+  const notes = typeof body.notes === "string" ? body.notes.trim() : "";
+  if (notes.length > 500) {
+    return {
+      ok: false,
+      error: "Catatan supir maksimal 500 karakter.",
+      code: "INVALID_DRIVER_NOTES",
+    };
+  }
+
+  return {
+    ok: true,
+    data: {
+      code,
+      name,
+      phone,
+      licenseType,
+      homeHub,
+      accessPin,
+      notes,
+    },
+  };
 }

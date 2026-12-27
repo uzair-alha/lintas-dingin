@@ -11,12 +11,17 @@ import {
   Phone,
   MapPin,
   IdCard,
+  Plus,
+  Trash2,
+  X,
 } from "lucide-react";
 import type { DriverRecord, DriverStatus } from "@/types/coldchain";
 
 interface DriversTabProps {
   drivers: DriverRecord[];
+  onDriverCreated: (driver: DriverRecord) => void;
   onDriverUpdated: (driver: DriverRecord) => void;
+  onDriverDeleted: (id: string) => void;
   onUnauthorized: () => void;
 }
 
@@ -34,10 +39,12 @@ function getDriverBadgeClasses(status: DriverStatus): string {
 function DriverCard({
   driver,
   onDriverUpdated,
+  onDriverDeleted,
   onUnauthorized,
 }: {
   driver: DriverRecord;
   onDriverUpdated: (driver: DriverRecord) => void;
+  onDriverDeleted: (id: string) => void;
   onUnauthorized: () => void;
 }) {
   const isOnDuty = driver.status === "Bertugas";
@@ -47,6 +54,8 @@ function DriverCard({
   );
   const [notes, setNotes] = useState(driver.notes);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
   const [savedNotice, setSavedNotice] = useState(false);
 
@@ -101,6 +110,40 @@ function DriverCard({
       setError("Koneksi terputus saat menyimpan pembaruan supir.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    setError("");
+    setDeleting(true);
+    try {
+      const response = await fetch(
+        `/api/admin/drivers/${encodeURIComponent(driver.id)}`,
+        { method: "DELETE" },
+      );
+
+      if (response.status === 401) {
+        onUnauthorized();
+        return;
+      }
+
+      const body = (await response.json().catch(() => null)) as {
+        deleted?: boolean;
+        error?: string;
+      } | null;
+
+      if (!response.ok || !body?.deleted) {
+        setError(body?.error || "Gagal menghapus data supir.");
+        setConfirmDelete(false);
+        return;
+      }
+
+      onDriverDeleted(driver.id);
+    } catch {
+      setError("Koneksi terputus saat menghapus data supir.");
+      setConfirmDelete(false);
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -232,13 +275,299 @@ function DriverCard({
           )}
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          {!isOnDuty &&
+            (confirmDelete ? (
+              <div className="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => void handleDelete()}
+                  className="inline-flex h-9 items-center justify-center rounded-full border border-[#dc2626]/30 bg-[#dc2626]/10 px-3.5 text-[12px] font-medium text-[#b91c1c] transition-colors hover:bg-[#dc2626]/15 disabled:opacity-60"
+                >
+                  {deleting ? "Menghapus..." : "Yakin hapus"}
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setConfirmDelete(false)}
+                  className="inline-flex h-9 items-center justify-center rounded-full border border-[var(--hairline-strong)] bg-white px-3 text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-stone)]"
+                >
+                  Batal
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={saving || deleting}
+                onClick={() => {
+                  setError("");
+                  setConfirmDelete(true);
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] bg-white px-3.5 text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[#dc2626]/30 hover:text-[#b91c1c] disabled:opacity-60"
+              >
+                <Trash2 size={13} strokeWidth={1.5} />
+                <span>Hapus</span>
+              </button>
+            ))}
+
+          <button
+            type="submit"
+            disabled={saving || deleting}
+            className="inline-flex h-9 items-center justify-center rounded-full bg-[var(--navy)] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)] disabled:opacity-60"
+          >
+            {saving ? "Menyimpan..." : "Simpan pembaruan"}
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}
+
+function AddDriverForm({
+  onDriverCreated,
+  onClose,
+  onUnauthorized,
+}: {
+  onDriverCreated: (driver: DriverRecord) => void;
+  onClose: () => void;
+  onUnauthorized: () => void;
+}) {
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [licenseType, setLicenseType] = useState("SIM B1 Umum");
+  const [homeHub, setHomeHub] = useState("Hub Jakarta Timur");
+  const [accessPin, setAccessPin] = useState("1234");
+  const [notes, setNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSubmitting(true);
+
+    try {
+      const response = await fetch("/api/admin/drivers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: code.trim().toUpperCase(),
+          name: name.trim(),
+          phone: phone.trim(),
+          licenseType: licenseType.trim(),
+          homeHub: homeHub.trim(),
+          accessPin: accessPin.trim() || "1234",
+          notes: notes.trim(),
+        }),
+      });
+
+      if (response.status === 401) {
+        onUnauthorized();
+        return;
+      }
+
+      const body = (await response.json().catch(() => null)) as {
+        driver?: DriverRecord;
+        error?: string;
+      } | null;
+
+      if (!response.ok || !body?.driver) {
+        setError(body?.error || "Gagal menambahkan data supir baru.");
+        return;
+      }
+
+      onDriverCreated(body.driver);
+      onClose();
+    } catch {
+      setError("Koneksi terputus saat menambahkan data supir.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="rounded-xl border border-[var(--navy)]/20 bg-white p-6"
+    >
+      <div className="flex items-start justify-between gap-4 border-b border-[var(--hairline)] pb-4">
+        <div>
+          <h3 className="text-[17px] font-semibold text-[var(--ink)]">
+            Tambah supir baru
+          </h3>
+          <p className="mt-1 text-[13px] text-[var(--ink-secondary)]">
+            Supir baru otomatis berstatus Tersedia dan bisa masuk ke aplikasi
+            /supir menggunakan kode supir serta PIN.
+          </p>
+        </div>
         <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex h-9 items-center justify-center rounded-full bg-[var(--navy)] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)] disabled:opacity-60"
+          type="button"
+          onClick={onClose}
+          aria-label="Tutup form tambah supir"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--hairline-strong)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-stone)] hover:text-[var(--ink)]"
         >
-          {saving ? "Menyimpan..." : "Simpan pembaruan"}
+          <X size={15} strokeWidth={1.6} />
         </button>
+      </div>
+
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="new-driver-code"
+            className="text-[12px] font-medium text-[var(--ink)]"
+          >
+            Kode supir
+          </label>
+          <input
+            id="new-driver-code"
+            required
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="Mis. DRV-07"
+            className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="new-driver-name"
+            className="text-[12px] font-medium text-[var(--ink)]"
+          >
+            Nama lengkap
+          </label>
+          <input
+            id="new-driver-name"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Mis. Andi Firmansyah"
+            className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="new-driver-phone"
+            className="text-[12px] font-medium text-[var(--ink)]"
+          >
+            Nomor telepon
+          </label>
+          <input
+            id="new-driver-phone"
+            required
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="Mis. 0812-3456-7890"
+            className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] tabular-nums placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="new-driver-license"
+            className="text-[12px] font-medium text-[var(--ink)]"
+          >
+            Jenis SIM
+          </label>
+          <select
+            id="new-driver-license"
+            value={licenseType}
+            onChange={(e) => setLicenseType(e.target.value)}
+            className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+          >
+            <option value="SIM B1 Umum">SIM B1 Umum</option>
+            <option value="SIM B2 Umum">SIM B2 Umum</option>
+            <option value="SIM B1">SIM B1</option>
+            <option value="SIM A Umum">SIM A Umum</option>
+          </select>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="new-driver-hub"
+            className="text-[12px] font-medium text-[var(--ink)]"
+          >
+            Hub asal
+          </label>
+          <input
+            id="new-driver-hub"
+            required
+            value={homeHub}
+            onChange={(e) => setHomeHub(e.target.value)}
+            placeholder="Mis. Hub Surabaya"
+            className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="new-driver-pin"
+            className="text-[12px] font-medium text-[var(--ink)]"
+          >
+            PIN aplikasi /supir
+          </label>
+          <input
+            id="new-driver-pin"
+            required
+            minLength={4}
+            maxLength={12}
+            value={accessPin}
+            onChange={(e) => setAccessPin(e.target.value)}
+            placeholder="4 hingga 12 karakter"
+            className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] tabular-nums placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1 sm:col-span-2 lg:col-span-3">
+          <label
+            htmlFor="new-driver-notes"
+            className="text-[12px] font-medium text-[var(--ink)]"
+          >
+            Catatan operasional (opsional)
+          </label>
+          <input
+            id="new-driver-notes"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Sertifikasi rute, shift kerja, atau preferensi koridor"
+            className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4">
+        <div className="text-[12px]">
+          {error ? (
+            <span className="inline-flex items-center gap-1.5 text-[#b91c1c]">
+              <AlertCircle size={14} strokeWidth={1.5} />
+              <span>{error}</span>
+            </span>
+          ) : (
+            <span className="text-[var(--ink-muted)]">
+              PIN disimpan aman dan tidak ditampilkan ulang di daftar supir.
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={onClose}
+            className="inline-flex h-9 items-center justify-center rounded-full border border-[var(--hairline-strong)] bg-white px-4 text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-stone)]"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="inline-flex h-9 items-center justify-center rounded-full bg-[var(--navy)] px-5 text-[12px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)] disabled:opacity-60"
+          >
+            {submitting ? "Menambahkan..." : "Simpan supir"}
+          </button>
+        </div>
       </div>
     </form>
   );
@@ -246,16 +575,39 @@ function DriverCard({
 
 export function DriversTab({
   drivers,
+  onDriverCreated,
   onDriverUpdated,
+  onDriverDeleted,
   onUnauthorized,
 }: DriversTabProps) {
+  const [showAddForm, setShowAddForm] = useState(false);
+
   return (
     <div className="space-y-5">
-      <p className="text-[13px] text-[var(--ink-secondary)]">
-        Supir berstatus <span className="font-medium text-[var(--ink)]">Libur</span> atau{" "}
-        <span className="font-medium text-[var(--ink)]">Bertugas</span> otomatis
-        terkunci saat penugasan pengiriman.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[13px] text-[var(--ink-secondary)]">
+          Supir berstatus <span className="font-medium text-[var(--ink)]">Libur</span> atau{" "}
+          <span className="font-medium text-[var(--ink)]">Bertugas</span> otomatis
+          terkunci saat penugasan pengiriman.
+        </p>
+
+        <button
+          type="button"
+          onClick={() => setShowAddForm((prev) => !prev)}
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--navy)] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
+        >
+          <Plus size={14} strokeWidth={1.8} />
+          <span>{showAddForm ? "Tutup form" : "Tambah supir"}</span>
+        </button>
+      </div>
+
+      {showAddForm && (
+        <AddDriverForm
+          onDriverCreated={onDriverCreated}
+          onClose={() => setShowAddForm(false)}
+          onUnauthorized={onUnauthorized}
+        />
+      )}
 
       <div className="grid gap-5 lg:grid-cols-2">
         {drivers.map((driver) => (
@@ -263,6 +615,7 @@ export function DriversTab({
             key={driver.id}
             driver={driver}
             onDriverUpdated={onDriverUpdated}
+            onDriverDeleted={onDriverDeleted}
             onUnauthorized={onUnauthorized}
           />
         ))}

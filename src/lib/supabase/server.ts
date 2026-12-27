@@ -6,6 +6,8 @@ import type {
   AdminShipment,
   AdvanceStageInput,
   ApproveShipmentInput,
+  CreateDriverInput,
+  CreateFleetUnitInput,
   CreateQuoteInput,
   CreateQuoteResult,
   DriverRecord,
@@ -225,6 +227,43 @@ const TOKEN_ERROR_MAP: Record<
     status: 403,
     message: "Pengiriman ini bukan tugas yang ditetapkan untuk akun Anda.",
   },
+  FLEET_CODE_EXISTS: {
+    status: 409,
+    message: "Kode unit armada tersebut sudah terdaftar.",
+  },
+  FLEET_IN_USE: {
+    status: 409,
+    message: "Unit armada sedang bertugas dan tidak dapat dihapus.",
+  },
+  FLEET_HAS_HISTORY: {
+    status: 409,
+    message:
+      "Unit armada memiliki riwayat pengiriman sehingga tidak dapat dihapus.",
+  },
+  DRIVER_CODE_EXISTS: {
+    status: 409,
+    message: "Kode supir tersebut sudah terdaftar.",
+  },
+  DRIVER_IN_USE: {
+    status: 409,
+    message: "Supir sedang bertugas dan tidak dapat dihapus.",
+  },
+  DRIVER_HAS_HISTORY: {
+    status: 409,
+    message: "Supir memiliki riwayat pengiriman sehingga tidak dapat dihapus.",
+  },
+  INVALID_FLEET_CODE: {
+    status: 400,
+    message: "Kode unit armada harus antara 2 hingga 24 karakter.",
+  },
+  INVALID_DRIVER_CODE: {
+    status: 400,
+    message: "Kode supir harus antara 2 hingga 24 karakter.",
+  },
+  INVALID_DRIVER_PIN: {
+    status: 400,
+    message: "PIN aplikasi supir harus antara 4 hingga 12 karakter.",
+  },
 };
 
 function mapRpcError(error: PostgrestErrorLike): RpcDomainError {
@@ -406,6 +445,59 @@ export async function updateDriver(
     p_status: input.status ?? null,
     p_notes: input.notes ?? null,
   });
+}
+
+export async function createFleetUnit(
+  input: CreateFleetUnitInput,
+): Promise<FleetUnitRecord> {
+  return callRpc<FleetUnitRecord>("rpc_create_fleet_unit", {
+    p_code: input.code,
+    p_name: input.name,
+    p_capacity_kg: input.capacityKg,
+    p_volume_m3: input.volumeM3,
+    p_pallet_capacity: input.palletCapacity,
+    p_temp_range: input.tempRange,
+    p_best_for: input.bestFor,
+    p_last_service_date: input.lastServiceDate,
+    p_next_calibration_date: input.nextCalibrationDate,
+    p_maintenance_notes: input.maintenanceNotes,
+  });
+}
+
+export async function deleteFleetUnit(
+  fleetUnitId: string,
+): Promise<{ deleted: boolean; id: string; code: string }> {
+  return callRpc<{ deleted: boolean; id: string; code: string }>(
+    "rpc_delete_fleet_unit",
+    {
+      p_fleet_unit_id: fleetUnitId,
+    },
+  );
+}
+
+export async function createDriver(
+  input: CreateDriverInput,
+): Promise<DriverRecord> {
+  return callRpc<DriverRecord>("rpc_create_driver", {
+    p_code: input.code,
+    p_name: input.name,
+    p_phone: input.phone,
+    p_license_type: input.licenseType,
+    p_home_hub: input.homeHub,
+    p_access_pin: input.accessPin,
+    p_notes: input.notes,
+  });
+}
+
+export async function deleteDriver(
+  driverId: string,
+): Promise<{ deleted: boolean; id: string; code: string }> {
+  return callRpc<{ deleted: boolean; id: string; code: string }>(
+    "rpc_delete_driver",
+    {
+      p_driver_id: driverId,
+    },
+  );
 }
 
 export async function cleanupTestShipment(

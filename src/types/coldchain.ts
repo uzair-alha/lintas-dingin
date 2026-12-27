@@ -229,9 +229,32 @@ export interface UpdateFleetUnitInput {
   maintenanceNotes?: string;
 }
 
+export interface CreateFleetUnitInput {
+  code: string;
+  name: string;
+  capacityKg: number;
+  volumeM3: number;
+  palletCapacity: number;
+  tempRange: string;
+  bestFor: string;
+  lastServiceDate: string;
+  nextCalibrationDate: string;
+  maintenanceNotes: string;
+}
+
 export interface UpdateDriverInput {
   status?: Exclude<DriverStatus, "Bertugas">;
   notes?: string;
+}
+
+export interface CreateDriverInput {
+  code: string;
+  name: string;
+  phone: string;
+  licenseType: string;
+  homeHub: string;
+  accessPin: string;
+  notes: string;
 }
 
 export interface NotificationTemplates {

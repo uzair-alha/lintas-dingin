@@ -9,12 +9,17 @@ import {
   AlertCircle,
   ExternalLink,
   Lock,
+  Plus,
+  Trash2,
+  X,
 } from "lucide-react";
 import type { FleetStatus, FleetUnitRecord } from "@/types/coldchain";
 
 interface FleetTabProps {
   fleetUnits: FleetUnitRecord[];
+  onFleetCreated: (unit: FleetUnitRecord) => void;
   onFleetUpdated: (unit: FleetUnitRecord) => void;
+  onFleetDeleted: (id: string) => void;
   onUnauthorized: () => void;
 }
 
@@ -39,10 +44,12 @@ function getFleetBadgeClasses(status: FleetStatus): string {
 function FleetUnitCard({
   unit,
   onFleetUpdated,
+  onFleetDeleted,
   onUnauthorized,
 }: {
   unit: FleetUnitRecord;
   onFleetUpdated: (unit: FleetUnitRecord) => void;
+  onFleetDeleted: (id: string) => void;
   onUnauthorized: () => void;
 }) {
   const isOnDuty = unit.status === "Bertugas";
@@ -54,6 +61,8 @@ function FleetUnitCard({
     maintenanceNotes: unit.maintenanceNotes,
   });
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState("");
   const [savedNotice, setSavedNotice] = useState(false);
 
@@ -120,6 +129,40 @@ function FleetUnitCard({
       setError("Koneksi terputus saat menyimpan pembaruan armada.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    setError("");
+    setDeleting(true);
+    try {
+      const response = await fetch(
+        `/api/admin/fleet/${encodeURIComponent(unit.id)}`,
+        { method: "DELETE" },
+      );
+
+      if (response.status === 401) {
+        onUnauthorized();
+        return;
+      }
+
+      const body = (await response.json().catch(() => null)) as {
+        deleted?: boolean;
+        error?: string;
+      } | null;
+
+      if (!response.ok || !body?.deleted) {
+        setError(body?.error || "Gagal menghapus unit armada.");
+        setConfirmDelete(false);
+        return;
+      }
+
+      onFleetDeleted(unit.id);
+    } catch {
+      setError("Koneksi terputus saat menghapus unit armada.");
+      setConfirmDelete(false);
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -322,13 +365,375 @@ function FleetUnitCard({
           )}
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          {!isOnDuty &&
+            (confirmDelete ? (
+              <div className="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => void handleDelete()}
+                  className="inline-flex h-9 items-center justify-center rounded-full border border-[#dc2626]/30 bg-[#dc2626]/10 px-3.5 text-[12px] font-medium text-[#b91c1c] transition-colors hover:bg-[#dc2626]/15 disabled:opacity-60"
+                >
+                  {deleting ? "Menghapus..." : "Yakin hapus"}
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setConfirmDelete(false)}
+                  className="inline-flex h-9 items-center justify-center rounded-full border border-[var(--hairline-strong)] bg-white px-3 text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-stone)]"
+                >
+                  Batal
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={saving || deleting}
+                onClick={() => {
+                  setError("");
+                  setConfirmDelete(true);
+                }}
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] bg-white px-3.5 text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-[#dc2626]/30 hover:text-[#b91c1c] disabled:opacity-60"
+              >
+                <Trash2 size={13} strokeWidth={1.5} />
+                <span>Hapus</span>
+              </button>
+            ))}
+
+          <button
+            type="submit"
+            disabled={saving || deleting}
+            className="inline-flex h-9 items-center justify-center rounded-full bg-[var(--navy)] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)] disabled:opacity-60"
+          >
+            {saving ? "Menyimpan..." : "Simpan pembaruan"}
+          </button>
+        </div>
+      </div>
+    </form>
+  );
+}
+
+function getTodayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function getPlusDaysIso(days: number): string {
+  const target = new Date(Date.now() + days * 86_400_000);
+  const y = target.getFullYear();
+  const m = String(target.getMonth() + 1).padStart(2, "0");
+  const d = String(target.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function AddFleetForm({
+  onFleetCreated,
+  onClose,
+  onUnauthorized,
+}: {
+  onFleetCreated: (unit: FleetUnitRecord) => void;
+  onClose: () => void;
+  onUnauthorized: () => void;
+}) {
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [capacityKg, setCapacityKg] = useState("2500");
+  const [volumeM3, setVolumeM3] = useState("12");
+  const [palletCapacity, setPalletCapacity] = useState("6");
+  const [tempRange, setTempRange] = useState("-20°C s.d. +4°C");
+  const [bestFor, setBestFor] = useState("");
+  const [lastServiceDate, setLastServiceDate] = useState(() => getTodayIso());
+  const [nextCalibrationDate, setNextCalibrationDate] = useState(() =>
+    getPlusDaysIso(180),
+  );
+  const [maintenanceNotes, setMaintenanceNotes] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSubmitting(true);
+
+    try {
+      const response = await fetch("/api/admin/fleet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: code.trim().toUpperCase(),
+          name: name.trim(),
+          capacityKg: Number.parseInt(capacityKg, 10),
+          volumeM3: Number.parseFloat(volumeM3),
+          palletCapacity: Number.parseInt(palletCapacity, 10),
+          tempRange: tempRange.trim(),
+          bestFor: bestFor.trim(),
+          lastServiceDate,
+          nextCalibrationDate,
+          maintenanceNotes: maintenanceNotes.trim(),
+        }),
+      });
+
+      if (response.status === 401) {
+        onUnauthorized();
+        return;
+      }
+
+      const body = (await response.json().catch(() => null)) as {
+        fleetUnit?: FleetUnitRecord;
+        error?: string;
+      } | null;
+
+      if (!response.ok || !body?.fleetUnit) {
+        setError(body?.error || "Gagal menambahkan unit armada baru.");
+        return;
+      }
+
+      onFleetCreated(body.fleetUnit);
+      onClose();
+    } catch {
+      setError("Koneksi terputus saat menambahkan unit armada.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="rounded-xl border border-[var(--navy)]/20 bg-white p-6"
+    >
+      <div className="flex items-start justify-between gap-4 border-b border-[var(--hairline)] pb-4">
+        <div>
+          <h3 className="text-[17px] font-semibold text-[var(--ink)]">
+            Tambah unit armada baru
+          </h3>
+          <p className="mt-1 text-[13px] text-[var(--ink-secondary)]">
+            Unit baru otomatis berstatus Tersedia dan langsung bisa ditugaskan
+            pada pengiriman.
+          </p>
+        </div>
         <button
-          type="submit"
-          disabled={saving}
-          className="inline-flex h-9 items-center justify-center rounded-full bg-[var(--navy)] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)] disabled:opacity-60"
+          type="button"
+          onClick={onClose}
+          aria-label="Tutup form tambah armada"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--hairline-strong)] text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-stone)] hover:text-[var(--ink)]"
         >
-          {saving ? "Menyimpan..." : "Simpan pembaruan"}
+          <X size={15} strokeWidth={1.6} />
         </button>
+      </div>
+
+      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="new-fleet-code"
+            className="text-[12px] font-medium text-[var(--ink)]"
+          >
+            Kode unit
+          </label>
+          <input
+            id="new-fleet-code"
+            required
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="Mis. LD-D07"
+            className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="new-fleet-name"
+            className="text-[12px] font-medium text-[var(--ink)]"
+          >
+            Nama / tipe unit
+          </label>
+          <input
+            id="new-fleet-name"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Mis. CDD Box Reefer"
+            className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="new-fleet-temp"
+            className="text-[12px] font-medium text-[var(--ink)]"
+          >
+            Rentang suhu
+          </label>
+          <input
+            id="new-fleet-temp"
+            required
+            value={tempRange}
+            onChange={(e) => setTempRange(e.target.value)}
+            placeholder="Mis. -20°C s.d. +4°C"
+            className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] tabular-nums placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="new-fleet-cap"
+            className="text-[12px] font-medium text-[var(--ink)]"
+          >
+            Kapasitas muatan (kg)
+          </label>
+          <input
+            id="new-fleet-cap"
+            type="number"
+            min={1}
+            step={1}
+            required
+            value={capacityKg}
+            onChange={(e) => setCapacityKg(e.target.value)}
+            className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] tabular-nums focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="new-fleet-vol"
+            className="text-[12px] font-medium text-[var(--ink)]"
+          >
+            Volume boks (m3)
+          </label>
+          <input
+            id="new-fleet-vol"
+            type="number"
+            min={0.1}
+            step={0.1}
+            required
+            value={volumeM3}
+            onChange={(e) => setVolumeM3(e.target.value)}
+            className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] tabular-nums focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="new-fleet-pallet"
+            className="text-[12px] font-medium text-[var(--ink)]"
+          >
+            Kapasitas palet
+          </label>
+          <input
+            id="new-fleet-pallet"
+            type="number"
+            min={1}
+            step={1}
+            required
+            value={palletCapacity}
+            onChange={(e) => setPalletCapacity(e.target.value)}
+            className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] tabular-nums focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1 sm:col-span-2 lg:col-span-3">
+          <label
+            htmlFor="new-fleet-bestfor"
+            className="text-[12px] font-medium text-[var(--ink)]"
+          >
+            Peruntukan muatan
+          </label>
+          <input
+            id="new-fleet-bestfor"
+            required
+            value={bestFor}
+            onChange={(e) => setBestFor(e.target.value)}
+            placeholder="Mis. Distribusi daging beku dan seafood antar kota"
+            className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="new-fleet-service"
+            className="text-[12px] font-medium text-[var(--ink)]"
+          >
+            Servis terakhir
+          </label>
+          <input
+            id="new-fleet-service"
+            type="date"
+            required
+            value={lastServiceDate}
+            onChange={(e) => setLastServiceDate(e.target.value)}
+            className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] tabular-nums focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label
+            htmlFor="new-fleet-cal"
+            className="text-[12px] font-medium text-[var(--ink)]"
+          >
+            Kalibrasi berikutnya
+          </label>
+          <input
+            id="new-fleet-cal"
+            type="date"
+            required
+            value={nextCalibrationDate}
+            onChange={(e) => setNextCalibrationDate(e.target.value)}
+            className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] tabular-nums focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1 sm:col-span-2 lg:col-span-1">
+          <label
+            htmlFor="new-fleet-notes"
+            className="text-[12px] font-medium text-[var(--ink)]"
+          >
+            Catatan awal (opsional)
+          </label>
+          <input
+            id="new-fleet-notes"
+            value={maintenanceNotes}
+            onChange={(e) => setMaintenanceNotes(e.target.value)}
+            placeholder="Catatan sensor atau mesin"
+            className="h-9 rounded-lg border border-[var(--hairline-strong)] bg-[var(--bg-stone)]/50 px-3 text-[13px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:border-[var(--accent)] focus:bg-white focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--hairline)] pt-4">
+        <div className="text-[12px]">
+          {error ? (
+            <span className="inline-flex items-center gap-1.5 text-[#b91c1c]">
+              <AlertCircle size={14} strokeWidth={1.5} />
+              <span>{error}</span>
+            </span>
+          ) : (
+            <span className="text-[var(--ink-muted)]">
+              Pastikan kode unit belum dipakai oleh armada lain.
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={onClose}
+            className="inline-flex h-9 items-center justify-center rounded-full border border-[var(--hairline-strong)] bg-white px-4 text-[12px] font-medium text-[var(--ink-secondary)] transition-colors hover:bg-[var(--bg-stone)]"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="inline-flex h-9 items-center justify-center rounded-full bg-[var(--navy)] px-5 text-[12px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)] disabled:opacity-60"
+          >
+            {submitting ? "Menambahkan..." : "Simpan armada"}
+          </button>
+        </div>
       </div>
     </form>
   );
@@ -336,16 +741,39 @@ function FleetUnitCard({
 
 export function FleetTab({
   fleetUnits,
+  onFleetCreated,
   onFleetUpdated,
+  onFleetDeleted,
   onUnauthorized,
 }: FleetTabProps) {
+  const [showAddForm, setShowAddForm] = useState(false);
+
   return (
     <div className="space-y-5">
-      <p className="text-[13px] text-[var(--ink-secondary)]">
-        Unit berstatus <span className="font-medium text-[var(--ink)]">Perawatan</span> atau{" "}
-        <span className="font-medium text-[var(--ink)]">Bertugas</span> otomatis
-        terkunci saat penugasan pengiriman.
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[13px] text-[var(--ink-secondary)]">
+          Unit berstatus <span className="font-medium text-[var(--ink)]">Perawatan</span> atau{" "}
+          <span className="font-medium text-[var(--ink)]">Bertugas</span> otomatis
+          terkunci saat penugasan pengiriman.
+        </p>
+
+        <button
+          type="button"
+          onClick={() => setShowAddForm((prev) => !prev)}
+          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--navy)] px-4 text-[12px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
+        >
+          <Plus size={14} strokeWidth={1.8} />
+          <span>{showAddForm ? "Tutup form" : "Tambah armada"}</span>
+        </button>
+      </div>
+
+      {showAddForm && (
+        <AddFleetForm
+          onFleetCreated={onFleetCreated}
+          onClose={() => setShowAddForm(false)}
+          onUnauthorized={onUnauthorized}
+        />
+      )}
 
       <div className="grid gap-5 lg:grid-cols-2">
         {fleetUnits.map((unit) => (
@@ -353,6 +781,7 @@ export function FleetTab({
             key={unit.id}
             unit={unit}
             onFleetUpdated={onFleetUpdated}
+            onFleetDeleted={onFleetDeleted}
             onUnauthorized={onUnauthorized}
           />
         ))}
