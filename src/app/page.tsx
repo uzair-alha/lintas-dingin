@@ -57,15 +57,15 @@ export default function DemoHubPage() {
         {/* Maritime Navy Intro Band with Hero Photography */}
         <section className="relative overflow-hidden bg-[var(--navy)] text-white">
           <Image
-            src="/images/hero-coldchain.jpg"
-            alt="Truk boks berpendingin putih Lintas Dingin di dermaga muat modern"
+            src="/images/hub-dispatch.jpg"
+            alt="Ruang kontrol dispatch logistik Lintas Dingin dengan layar peta rute armada"
             fill
             priority
             sizes="100vw"
-            className="object-cover object-[center_45%]"
+            className="object-cover object-center"
           />
           <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0a2239]/92 via-[#0a2239]/78 to-[#0a2239]/42"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0a2239]/90 via-[#0a2239]/68 to-[#0a2239]/30"
             aria-hidden="true"
           />
           <div className="relative z-10 mx-auto max-w-[1360px] px-6 py-16 md:px-10 md:py-24">
