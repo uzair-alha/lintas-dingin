@@ -68,7 +68,7 @@ export default function PantauPage() {
               </div>
               <div className="lg:col-span-4 lg:justify-self-end">
                 <Link
-                  href="/#penawaran"
+                  href="/beranda#penawaran"
                   className="inline-flex h-11 items-center gap-2 rounded-full bg-[var(--navy)] px-6 text-[14px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
                 >
                   <span>Ajukan penawaran baru</span>
@@ -98,9 +98,12 @@ export default function PantauPage() {
           <span>Lintas Dingin · Portal Pemantauan Pengiriman</span>
           <div className="flex items-center gap-5">
             <Link href="/" className="hover:text-[var(--ink)]">
+              Ringkasan sistem
+            </Link>
+            <Link href="/beranda" className="hover:text-[var(--ink)]">
               Beranda
             </Link>
-            <Link href="/#penawaran" className="hover:text-[var(--ink)]">
+            <Link href="/beranda#penawaran" className="hover:text-[var(--ink)]">
               Minta penawaran
             </Link>
           </div>

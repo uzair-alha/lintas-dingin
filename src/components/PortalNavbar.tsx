@@ -8,8 +8,9 @@ interface PortalNavbarProps {
   activePath: "/pantau" | "/admin";
 }
 
-const PORTAL_LINKS: Array<{ label: string; href: "/" | "/pantau" }> = [
-  { label: "Beranda", href: "/" },
+const PORTAL_LINKS: Array<{ label: string; href: "/" | "/beranda" | "/pantau" }> = [
+  { label: "Ringkasan sistem", href: "/" },
+  { label: "Beranda", href: "/beranda" },
   { label: "Pantau pengiriman", href: "/pantau" },
 ];
 
@@ -21,7 +22,7 @@ export function PortalNavbar({ activePath }: PortalNavbarProps) {
       <div className="mx-auto flex h-18 max-w-[1360px] items-center justify-between gap-4 px-6 md:px-10">
         {/* Wordmark linking to landing */}
         <Link
-          href="/"
+          href="/beranda"
           className="flex shrink-0 items-center gap-3 text-[var(--ink)] transition-colors hover:opacity-90"
         >
           <svg
@@ -76,7 +77,7 @@ export function PortalNavbar({ activePath }: PortalNavbarProps) {
             );
           })}
           <Link
-            href="/#penawaran"
+            href="/beranda#penawaran"
             className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--navy)] px-5 text-[13px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
           >
             <span>Minta penawaran</span>
@@ -125,7 +126,7 @@ export function PortalNavbar({ activePath }: PortalNavbarProps) {
               );
             })}
             <Link
-              href="/#penawaran"
+              href="/beranda#penawaran"
               onClick={() => setOpen(false)}
               className="mt-4 inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-[var(--navy)] px-5 text-[14px] font-medium text-white"
             >

@@ -162,9 +162,12 @@ export default function TrackingDetailPage({
           <span>Lintas Dingin · Portal Pemantauan Pengiriman</span>
           <div className="flex items-center gap-5">
             <Link href="/" className="hover:text-[var(--ink)]">
+              Ringkasan sistem
+            </Link>
+            <Link href="/beranda" className="hover:text-[var(--ink)]">
               Beranda
             </Link>
-            <Link href="/#penawaran" className="hover:text-[var(--ink)]">
+            <Link href="/beranda#penawaran" className="hover:text-[var(--ink)]">
               Minta penawaran
             </Link>
           </div>

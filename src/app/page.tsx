@@ -1,506 +1,298 @@
-import Image from "next/image";
+import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, MapPin, Clock, FileCheck2 } from "lucide-react";
-import { Navbar } from "@/components/Navbar";
-import { Reveal } from "@/components/Reveal";
-import { HeroSpecPanel } from "@/components/HeroSpecPanel";
-import { FleetShowcase } from "@/components/FleetShowcase";
-import { CorridorTable } from "@/components/CorridorTable";
-import { ProcessTimeline } from "@/components/ProcessTimeline";
-import { QuoteForm } from "@/components/QuoteForm";
+import { ArrowRight, ArrowUpRight, Globe, Lock, LayoutDashboard } from "lucide-react";
+import { DemoCopyPill } from "@/components/DemoCopyPill";
 
-const PILLARS = [
+export const metadata: Metadata = {
+  title: "Lintas Dingin: Hub Demo Platform Logistik B2B",
+  description:
+    "Pusat navigasi demo portofolio Lintas Dingin. Akses halaman company profile, portal pelacakan klien privat, dan dashboard operasional admin.",
+};
+
+const SYSTEM_FLOW = [
   {
-    title: "Pra-pendinginan wajib",
-    desc: "Setiap kabin mencapai suhu target 45 sampai 90 menit sebelum muat dimulai agar produk tidak terkena lonjakan panas awal.",
+    step: "01",
+    title: "Pengajuan penawaran",
+    route: "/beranda",
+    desc: "Perusahaan mengisi formulir kebutuhan rute dan suhu. Data tersimpan ke Supabase dengan status Menunggu tinjauan.",
   },
   {
-    title: "Pencatatan tiap 5 menit",
-    desc: "Data logger merekam fluktuasi suhu secara berkala sepanjang perjalanan, bukan hanya saat pintu dibuka di tujuan.",
+    step: "02",
+    title: "Persetujuan & kunci armada",
+    route: "/admin",
+    desc: "Admin memilih unit dan supir yang tersedia. Unit Perawatan atau Bertugas terkunci otomatis dan kode akses klien diterbitkan.",
   },
   {
-    title: "Bukti terima terlampir",
-    desc: "Setiap pengiriman ditutup dengan dokumen serah terima digital beserta riwayat grafik suhu untuk arsip audit mutu.",
+    step: "03",
+    title: "Update tahap & suhu",
+    route: "/admin",
+    desc: "Operasional memperbarui tahapan pengiriman dan mencatat suhu kabin antar titik kontrol hingga bukti serah terima (POD).",
+  },
+  {
+    step: "04",
+    title: "Pelacakan privat klien",
+    route: "/pantau",
+    desc: "Klien masuk menggunakan kode pengiriman dan kode akses 6 karakter untuk memantau progres serta kurva suhu secara langsung.",
   },
 ];
 
-export default function HomePage() {
+export default function DemoHubPage() {
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--ink)]">
-      <Navbar />
-
-      <main>
-        {/* 1. Full-Screen Cinema Hero (100vh, Maersk / Volvo inspired) */}
-        <section className="relative flex min-h-screen flex-col overflow-hidden bg-[var(--navy)]">
-          <Image
-            src="/images/hero-coldchain.jpg"
-            alt="Truk boks berpendingin putih terparkir rapi di dermaga muat modern pada pagi hari"
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover object-[center_42%]"
-          />
-
-          {/* Top scrim for transparent navbar legibility */}
-          <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-[#0a2239]/65 via-[#0a2239]/25 to-transparent"
-            aria-hidden="true"
-          />
-
-          {/* Cinema scrim preserving truck clarity on center/right */}
-          <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0a2239]/90 via-[#0a2239]/35 to-transparent"
-            aria-hidden="true"
-          />
-          <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0a2239]/78 via-[#0a2239]/30 to-transparent"
-            aria-hidden="true"
-          />
-
-          <div className="relative z-10 mx-auto flex w-full max-w-[1360px] flex-1 flex-col justify-between px-6 pb-8 pt-24 md:px-10 md:pb-10 md:pt-28">
-            <div className="my-auto py-6">
-              <div className="grid gap-8 lg:grid-cols-12">
-                <div className="lg:col-span-7">
-                  <h1 className="max-w-3xl text-[38px] font-medium leading-[1.04] tracking-[-0.035em] text-white sm:text-[54px] lg:text-[64px]">
-                    Distribusi berpendingin yang menjaga mutu sampai titik
-                    bongkar
-                  </h1>
-                  <p className="mt-5 max-w-xl text-[16px] leading-[1.6] text-slate-200 sm:text-[18px]">
-                    Armada reefer dengan kontrol suhu terukur untuk restoran,
-                    ritel pangan, dan supplier bahan segar lintas Jawa,
-                    Sumatera, dan Bali.
-                  </p>
-
-                  <div className="mt-8 flex flex-wrap items-center gap-3">
-                    <a
-                      href="#penawaran"
-                      className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-white px-7 text-[14px] font-medium text-[var(--navy)] transition-colors hover:bg-slate-100"
-                    >
-                      <span>Minta penawaran</span>
-                      <ArrowRight size={16} strokeWidth={1.6} />
-                    </a>
-                    <a
-                      href="#layanan"
-                      className="inline-flex h-12 items-center justify-center rounded-full border border-white/35 bg-white/8 px-7 text-[14px] font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/16"
-                    >
-                      Jelajahi layanan
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Crisp architectural spec bar anchored along bottom edge */}
-            <div className="grid grid-cols-2 gap-6 border-t border-white/15 pt-6 sm:grid-cols-4">
-              <div>
-                <p className="text-[12px] text-slate-300">Koridor aktif</p>
-                <p className="mt-1 text-[14px] font-medium text-white">
-                  Jawa · Sumatera · Bali
-                </p>
-              </div>
-              <div>
-                <p className="text-[12px] text-slate-300">Rentang suhu</p>
-                <p className="mt-1 text-[14px] font-medium text-white tabular-nums">
-                  -22°C s.d. +8°C
-                </p>
-              </div>
-              <div>
-                <p className="text-[12px] text-slate-300">Pencatatan</p>
-                <p className="mt-1 text-[14px] font-medium text-white tabular-nums">
-                  Interval 5 menit
-                </p>
-              </div>
-              <div>
-                <p className="text-[12px] text-slate-300">Kelas muatan</p>
-                <p className="mt-1 text-[14px] font-medium text-white">
-                  Chilled, Frozen, Dual-Zone
-                </p>
-              </div>
-            </div>
+    <div className="flex min-h-screen flex-col bg-white text-[var(--ink)]">
+      {/* Minimal clean header */}
+      <header className="border-b border-[var(--hairline)] bg-white">
+        <div className="mx-auto flex h-18 max-w-[1360px] items-center justify-between gap-4 px-6 md:px-10">
+          <div className="flex items-center gap-3 text-[var(--ink)]">
+            <svg
+              width="30"
+              height="30"
+              viewBox="0 0 24 24"
+              fill="none"
+              aria-hidden="true"
+              className="shrink-0"
+            >
+              <rect width="20" height="20" x="2" y="2" rx="3" fill="#0a2239" />
+              <path
+                d="M7.5 15.5L12 7.5L16.5 15.5"
+                stroke="#ffffff"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <circle cx="12" cy="15.5" r="1.4" fill="#38bdf8" />
+            </svg>
+            <span className="whitespace-nowrap text-[19px] font-semibold tracking-[-0.025em] sm:text-[20px]">
+              Lintas Dingin
+            </span>
           </div>
-        </section>
 
-        {/* 2. Prinsip Operasional + 3 Architectural Pillars */}
-        <section className="bg-[var(--bg-stone)]">
-          <div className="mx-auto max-w-[1360px] px-6 py-20 md:px-10 md:py-28">
-            <Reveal>
-              <div className="max-w-3xl">
-                <h2 className="text-[30px] font-medium leading-[1.15] tracking-[-0.025em] text-[var(--ink)] md:text-[40px]">
-                  Prinsip operasional
-                </h2>
-                <p className="mt-5 text-balance text-[19px] leading-[1.55] text-[var(--ink-secondary)] sm:text-[22px]">
-                  Kepercayaan di rantai dingin lahir dari suhu yang konsisten,
-                  jadwal muat yang tepat, dan bukti digital di setiap serah
-                  terima.
-                </p>
-              </div>
-            </Reveal>
+          <a
+            href="https://github.com/uzair-alha/lintas-dingin"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[var(--hairline-strong)] px-4 text-[13px] font-medium text-[var(--ink)] transition-colors hover:bg-[var(--bg-stone)]"
+          >
+            <span>Source code</span>
+            <ArrowUpRight size={14} strokeWidth={1.6} />
+          </a>
+        </div>
+      </header>
 
-            <div className="mt-14 grid gap-8 border-t border-[var(--hairline)] pt-10 md:grid-cols-3 md:gap-10">
-              {PILLARS.map((pillar, index) => (
-                <Reveal key={pillar.title} delayMs={index * 90}>
-                  <h3 className="text-[17px] font-medium text-[var(--ink)]">
-                    {pillar.title}
-                  </h3>
-                  <p className="mt-2.5 text-[14px] leading-[1.65] text-[var(--ink-secondary)]">
-                    {pillar.desc}
-                  </p>
-                </Reveal>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* 3. Asymmetric Editorial Photography Showcase (Layanan) */}
-        <section
-          id="layanan"
-          className="mx-auto max-w-[1360px] px-6 py-24 md:px-10 md:py-32"
-        >
-          <Reveal>
-            <div className="grid gap-4 lg:grid-cols-12 lg:items-end lg:gap-8">
-              <div className="lg:col-span-7">
-                <h2 className="text-[32px] font-medium leading-[1.1] tracking-[-0.03em] text-[var(--ink)] md:text-[46px]">
-                  Dirancang menurut karakter muatan
-                </h2>
-              </div>
-              <p className="max-w-md text-[15px] leading-[1.65] text-[var(--ink-secondary)] lg:col-span-5 lg:justify-self-end">
-                Setiap kelas suhu memiliki prosedur pra-pendinginan, konfigurasi
-                sensor, dan isolasi kabin yang terukur.
+      <main className="flex-1">
+        {/* Maritime Navy Intro Band */}
+        <section className="bg-[var(--navy)] text-white">
+          <div className="mx-auto max-w-[1360px] px-6 py-16 md:px-10 md:py-20">
+            <div className="max-w-3xl">
+              <h1 className="text-[36px] font-medium leading-[1.06] tracking-[-0.03em] sm:text-[50px]">
+                Platform logistik rantai dingin B2B
+              </h1>
+              <p className="mt-4 max-w-2xl text-[16px] leading-[1.65] text-slate-300">
+                Pilih salah satu modul di bawah untuk meninjau keseluruhan
+                sistem Lintas Dingin secara langsung, mulai dari halaman company
+                profile publik, portal pelacakan klien privat, hingga dashboard
+                operasional admin yang terhubung ke Supabase PostgreSQL.
               </p>
-            </div>
-          </Reveal>
 
-          {/* Feature 1: Asymmetric Large Split (Frozen) */}
-          <Reveal className="mt-14">
-            <article className="group grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
-              <div className="overflow-hidden rounded-xl bg-[var(--bg-stone)] lg:col-span-7">
-                <div className="relative aspect-[16/10] w-full">
-                  <Image
-                    src="/images/service-frozen.jpg"
-                    alt="Barisan palet kargo beku tertata rapi di ruang cold-storage -18°C"
-                    fill
-                    sizes="(min-width: 1024px) 58vw, 100vw"
-                    className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+              <div className="mt-7 flex flex-wrap gap-2 text-[12px] text-slate-200">
+                <span className="rounded-full border border-white/15 bg-white/6 px-3.5 py-1">
+                  Next.js 16
+                </span>
+                <span className="rounded-full border border-white/15 bg-white/6 px-3.5 py-1">
+                  React 19
+                </span>
+                <span className="rounded-full border border-white/15 bg-white/6 px-3.5 py-1">
+                  TypeScript
+                </span>
+                <span className="rounded-full border border-white/15 bg-white/6 px-3.5 py-1">
+                  Tailwind CSS
+                </span>
+                <span className="rounded-full border border-white/15 bg-white/6 px-3.5 py-1">
+                  Supabase PostgreSQL
+                </span>
+                <span className="rounded-full border border-white/15 bg-white/6 px-3.5 py-1">
+                  RLS & RPC Locking
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* System Directory */}
+        <section className="mx-auto max-w-[1360px] px-6 py-16 md:px-10 md:py-20">
+          <div className="grid gap-4 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-7">
+              <h2 className="text-[28px] font-medium leading-[1.12] tracking-[-0.025em] text-[var(--ink)] md:text-[34px]">
+                Daftar sistem yang tersedia
+              </h2>
+            </div>
+            <p className="max-w-md text-[14px] leading-[1.6] text-[var(--ink-secondary)] lg:col-span-5 lg:justify-self-end">
+              Gunakan kredensial demo yang tercantum pada masing-masing kartu
+              untuk mencoba alur autentikasi dan interaksi penuh.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-6 lg:grid-cols-3">
+            {/* Module 1: Landing Page */}
+            <article className="flex flex-col justify-between rounded-xl border border-[var(--hairline)] bg-white p-7 transition-colors hover:border-[var(--hairline-strong)]">
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <Globe
+                    size={20}
+                    strokeWidth={1.5}
+                    className="text-[var(--accent)]"
                   />
+                  <span className="rounded-full bg-[var(--bg-stone)] px-3 py-1 text-[12px] font-medium text-[var(--ink-secondary)]">
+                    Publik · /beranda
+                  </span>
                 </div>
+
+                <h3 className="mt-6 text-[22px] font-medium tracking-[-0.02em] text-[var(--ink)]">
+                  Company Profile & Penawaran
+                </h3>
+                <p className="mt-2.5 text-[14px] leading-[1.65] text-[var(--ink-secondary)]">
+                  Halaman depan bergaya editorial untuk calon klien B2B. Memuat
+                  hero sinematik, layanan asimetris, simulasi suhu reaktif,
+                  katalog armada, koridor rute, serta formulir penawaran yang
+                  tersimpan langsung ke database.
+                </p>
               </div>
 
-              <div className="lg:col-span-5">
-                <p className="text-[14px] font-medium text-[var(--accent)] tabular-nums">
-                  -18°C s.d. -22°C
+              <div className="mt-8 border-t border-[var(--hairline)] pt-5">
+                <p className="mb-4 text-[12px] text-[var(--ink-muted)]">
+                  Akses terbuka tanpa login
                 </p>
-                <h3 className="mt-2.5 text-[28px] font-medium leading-[1.15] tracking-[-0.02em] text-[var(--ink)] sm:text-[34px]">
-                  Kargo Frozen
-                </h3>
-                <p className="mt-4 text-[15px] leading-[1.65] text-[var(--ink-secondary)]">
-                  Untuk daging, unggas, seafood, es krim, dan adonan beku lintas
-                  provinsi dengan insulasi poliuretan tebal yang menjaga kabin
-                  tetap stabil sepanjang malam.
-                </p>
-                <div className="mt-6 border-t border-[var(--hairline)] pt-5 text-[13px] text-[var(--ink-muted)]">
-                  Sensor ganda di bagian depan & belakang kabin · Pra-pendinginan
-                  90 menit
-                </div>
+                <Link
+                  href="/beranda"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--navy)] px-5 text-[14px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
+                >
+                  <span>Buka company profile</span>
+                  <ArrowRight size={15} strokeWidth={1.6} />
+                </Link>
               </div>
             </article>
-          </Reveal>
 
-          {/* Feature 2 & 3: Asymmetric Offset Editorial Pair */}
-          <div className="mt-16 grid items-start gap-12 lg:mt-24 lg:grid-cols-12 lg:gap-12">
-            {/* Chilled (5 cols) */}
-            <Reveal className="lg:col-span-5" delayMs={60}>
-              <article className="group">
-                <div className="overflow-hidden rounded-xl bg-[var(--bg-stone)]">
-                  <div className="relative aspect-[4/3] w-full">
-                    <Image
-                      src="/images/service-chilled.jpg"
-                      alt="Rak stainless berisi sayuran segar dan botol susu di ruang pendingin chilled"
-                      fill
-                      sizes="(min-width: 1024px) 42vw, 100vw"
-                      className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
-                    />
-                  </div>
-                </div>
-                <div className="mt-6 flex items-baseline justify-between gap-4">
-                  <h3 className="text-[24px] font-medium tracking-[-0.02em] text-[var(--ink)]">
-                    Distribusi Chilled
-                  </h3>
-                  <span className="whitespace-nowrap text-[14px] font-medium text-[var(--accent)] tabular-nums">
-                    +2°C s.d. +4°C
+            {/* Module 2: Client Tracking Portal */}
+            <article className="flex flex-col justify-between rounded-xl border border-[var(--hairline)] bg-white p-7 transition-colors hover:border-[var(--hairline-strong)]">
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <Lock
+                    size={20}
+                    strokeWidth={1.5}
+                    className="text-[var(--accent)]"
+                  />
+                  <span className="rounded-full bg-[var(--bg-stone)] px-3 py-1 text-[12px] font-medium text-[var(--ink-secondary)]">
+                    Privat · /pantau
                   </span>
                 </div>
-                <p className="mt-3 text-[15px] leading-[1.65] text-[var(--ink-secondary)]">
-                  Untuk produk segar yang tidak boleh membeku: susu
-                  pasteurisasi, sayuran, buah potong, keju, dan bahan dapur
-                  harian.
-                </p>
-                <p className="mt-4 text-[13px] text-[var(--ink-muted)]">
-                  Pra-pendinginan 45 menit · Logger interval 5 menit
-                </p>
-              </article>
-            </Reveal>
 
-            {/* Multi-Temp (7 cols, editorial vertical offset) */}
-            <Reveal className="lg:col-span-7 lg:mt-16" delayMs={140}>
-              <article className="group">
-                <div className="overflow-hidden rounded-xl bg-[var(--bg-stone)]">
-                  <div className="relative aspect-[16/10] w-full">
-                    <Image
-                      src="/images/service-dual.jpg"
-                      alt="Interior boks truk berpendingin dengan sekat termal pemisah dua zona suhu"
-                      fill
-                      sizes="(min-width: 1024px) 58vw, 100vw"
-                      className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
-                    />
-                  </div>
+                <h3 className="mt-6 text-[22px] font-medium tracking-[-0.02em] text-[var(--ink)]">
+                  Portal Pantau Klien
+                </h3>
+                <p className="mt-2.5 text-[14px] leading-[1.65] text-[var(--ink-secondary)]">
+                  Portal pelacakan terlindungi kode akses 6 karakter per
+                  pengiriman. Menampilkan timeline 4 tahap, meter kapasitas
+                  armada, grafik kurva suhu interaktif, dan ringkasan bukti
+                  serah terima (POD).
+                </p>
+              </div>
+
+              <div className="mt-8 border-t border-[var(--hairline)] pt-5">
+                <div className="mb-4 flex flex-wrap gap-2">
+                  <DemoCopyPill label="Kode" value="LD-2026-0041" />
+                  <DemoCopyPill label="Akses" value="LD419X" />
                 </div>
-                <div className="mt-6 flex items-baseline justify-between gap-4">
-                  <h3 className="text-[24px] font-medium tracking-[-0.02em] text-[var(--ink)]">
-                    Multi-Temp
-                  </h3>
-                  <span className="whitespace-nowrap text-[14px] font-medium text-[var(--accent)] tabular-nums">
-                    -18°C & +4°C
+                <Link
+                  href="/pantau"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--navy)] px-5 text-[14px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
+                >
+                  <span>Buka portal pantau</span>
+                  <ArrowRight size={15} strokeWidth={1.6} />
+                </Link>
+              </div>
+            </article>
+
+            {/* Module 3: Admin Operations Dashboard */}
+            <article className="flex flex-col justify-between rounded-xl border border-[var(--hairline)] bg-white p-7 transition-colors hover:border-[var(--hairline-strong)]">
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <LayoutDashboard
+                    size={20}
+                    strokeWidth={1.5}
+                    className="text-[var(--accent)]"
+                  />
+                  <span className="rounded-full bg-[var(--bg-stone)] px-3 py-1 text-[12px] font-medium text-[var(--ink-secondary)]">
+                    Internal · /admin
                   </span>
                 </div>
-                <p className="mt-3 max-w-2xl text-[15px] leading-[1.65] text-[var(--ink-secondary)]">
-                  Pengiriman gabungan bahan beku dan produk segar dalam satu
-                  ritase memakai sekat termal 80 mm untuk efisiensi suplai
-                  restoran berjaringan.
-                </p>
-                <p className="mt-4 text-[13px] text-[var(--ink-muted)]">
-                  Sekat terisolasi 80 mm · Sensor terpisah per kompartemen
-                </p>
-              </article>
-            </Reveal>
-          </div>
-        </section>
 
-        {/* 4. Deep Maritime Navy Interactive Temperature Studio */}
-        <section id="suhu" className="bg-[var(--navy)] text-[var(--ink-on-dark)]">
-          <div className="mx-auto max-w-[1360px] px-6 py-24 md:px-10 md:py-32">
-            <div className="grid items-center gap-12 lg:grid-cols-12">
-              <Reveal className="lg:col-span-4">
-                <h2 className="text-[32px] font-medium leading-[1.1] tracking-[-0.03em] text-white md:text-[42px]">
-                  Kontrol suhu presisi sepanjang perjalanan
-                </h2>
-                <p className="mt-5 text-[15px] leading-[1.65] text-[var(--ink-on-dark-muted)]">
-                  Pilih kelas layanan untuk melihat target suhu kabin, rentang
-                  yang dijaga pada skala linear, unit armada yang sesuai, dan
-                  contoh catatan titik kontrol.
-                </p>
-              </Reveal>
-
-              <Reveal className="lg:col-span-8" delayMs={100}>
-                <HeroSpecPanel />
-              </Reveal>
-            </div>
-          </div>
-        </section>
-
-        {/* 5. Interactive Fleet Showcase */}
-        <section
-          id="armada"
-          className="mx-auto max-w-[1360px] px-6 py-24 md:px-10 md:py-32"
-        >
-          <Reveal>
-            <div className="mb-12 grid gap-4 lg:grid-cols-12 lg:items-end lg:gap-8">
-              <div className="lg:col-span-7">
-                <h2 className="text-[32px] font-medium leading-[1.1] tracking-[-0.03em] text-[var(--ink)] md:text-[46px]">
-                  Spesifikasi armada untuk tiap skala
-                </h2>
-              </div>
-              <p className="max-w-md text-[15px] leading-[1.65] text-[var(--ink-secondary)] lg:col-span-5 lg:justify-self-end">
-                Pilih salah satu unit di bawah untuk melihat kapasitas muat,
-                volume bersih, dan rentang suhu kabin.
-              </p>
-            </div>
-          </Reveal>
-
-          <Reveal delayMs={80}>
-            <FleetShowcase />
-          </Reveal>
-        </section>
-
-        {/* 6. Cakupan Rute */}
-        <section id="rute" className="bg-[var(--bg-stone)]">
-          <div className="mx-auto max-w-[1360px] px-6 py-24 md:px-10 md:py-32">
-            <Reveal>
-              <div className="mb-12 grid gap-4 lg:grid-cols-12 lg:items-end lg:gap-8">
-                <div className="lg:col-span-7">
-                  <h2 className="text-[32px] font-medium leading-[1.1] tracking-[-0.03em] text-[var(--ink)] md:text-[46px]">
-                    Koridor utama antar kota
-                  </h2>
-                </div>
-                <p className="max-w-md text-[15px] leading-[1.65] text-[var(--ink-secondary)] lg:col-span-5 lg:justify-self-end">
-                  Jadwal keberangkatan reguler yang dapat disaring menurut
-                  wilayah. Rute khusus tersedia sesuai kebutuhan volume.
+                <h3 className="mt-6 text-[22px] font-medium tracking-[-0.02em] text-[var(--ink)]">
+                  Dashboard Operasional Admin
+                </h3>
+                <p className="mt-2.5 text-[14px] leading-[1.65] text-[var(--ink-secondary)]">
+                  Pusat kendali dispatch berproteksi PIN dengan analitik live,
+                  manajemen penawaran, kunci otomatis armada perawatan dan
+                  supir bertugas, pencatatan suhu, serta pesan WhatsApp dan
+                  email siap kirim.
                 </p>
               </div>
-            </Reveal>
 
-            <Reveal delayMs={80}>
-              <CorridorTable />
-            </Reveal>
+              <div className="mt-8 border-t border-[var(--hairline)] pt-5">
+                <div className="mb-4 flex flex-wrap gap-2">
+                  <DemoCopyPill label="PIN demo" value="202604" />
+                </div>
+                <Link
+                  href="/admin"
+                  className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--navy)] px-5 text-[14px] font-medium text-white transition-colors hover:bg-[var(--navy-surface)]"
+                >
+                  <span>Buka dashboard admin</span>
+                  <ArrowRight size={15} strokeWidth={1.6} />
+                </Link>
+              </div>
+            </article>
           </div>
         </section>
 
-        {/* 7. Interactive Operational Workflow */}
-        <section
-          id="alur"
-          className="mx-auto max-w-[1360px] px-6 py-24 md:px-10 md:py-32"
-        >
-          <Reveal>
-            <div className="mb-14 max-w-2xl">
-              <h2 className="text-[32px] font-medium leading-[1.1] tracking-[-0.03em] text-[var(--ink)] md:text-[46px]">
-                Empat tahap dari gudang ke tujuan
-              </h2>
-              <p className="mt-4 text-[15px] leading-[1.65] text-[var(--ink-secondary)]">
-                Alur kerja standar yang diterapkan pada pengiriman spot maupun
-                kontrak rutin B2B.
-              </p>
-            </div>
-          </Reveal>
+        {/* System Flow */}
+        <section className="bg-[var(--bg-stone)]">
+          <div className="mx-auto max-w-[1360px] px-6 py-16 md:px-10 md:py-20">
+            <h2 className="text-[26px] font-medium leading-[1.15] tracking-[-0.025em] text-[var(--ink)] md:text-[32px]">
+              Alur data antar sistem
+            </h2>
 
-          <Reveal delayMs={80}>
-            <ProcessTimeline />
-          </Reveal>
-        </section>
-
-        {/* 8. Maritime Navy Executive Quote Band */}
-        <section id="penawaran" className="bg-[var(--navy)] text-[var(--ink-on-dark)]">
-          <div className="mx-auto max-w-[1360px] px-6 py-24 md:px-10 md:py-32">
-            <div className="grid gap-14 lg:grid-cols-12">
-              <Reveal className="lg:col-span-5">
-                <h2 className="text-[32px] font-medium leading-[1.1] tracking-[-0.03em] text-white md:text-[44px]">
-                  Rencanakan kebutuhan pengiriman Anda
-                </h2>
-                <p className="mt-5 text-[15px] leading-[1.65] text-[var(--ink-on-dark-muted)]">
-                  Sampaikan koridor rute, kelas suhu, dan frekuensi pengiriman
-                  agar rekomendasi armada dan jadwal sesuai operasi bisnis Anda.
-                </p>
-
-                <ul className="mt-10 space-y-4 border-t border-[var(--hairline-dark)] pt-8 text-[14px] text-[var(--ink-on-dark-muted)]">
-                  <li className="flex items-start gap-3">
-                    <MapPin
-                      size={16}
-                      strokeWidth={1.5}
-                      className="mt-0.5 shrink-0 text-[var(--accent-ice)]"
-                    />
-                    <span>
-                      Hub operasional contoh: Jakarta Timur, Bandung, Surabaya,
-                      dan Denpasar
+            <div className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+              {SYSTEM_FLOW.map((item) => (
+                <div
+                  key={item.step}
+                  className="border-t border-[var(--hairline-strong)] pt-5"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[12px]">
+                    <span className="font-semibold text-[var(--accent)] tabular-nums">
+                      {item.step}
                     </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <Clock
-                      size={16}
-                      strokeWidth={1.5}
-                      className="mt-0.5 shrink-0 text-[var(--accent-ice)]"
-                    />
-                    <span>
-                      Jam kerja operasional Senin sampai Sabtu, 08:00-17:00 WIB
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <FileCheck2
-                      size={16}
-                      strokeWidth={1.5}
-                      className="mt-0.5 shrink-0 text-[var(--accent-ice)]"
-                    />
-                    <span>
-                      Lampiran log suhu digital disertakan pada setiap serah
-                      terima
-                    </span>
-                  </li>
-                </ul>
-
-                <div className="mt-8 rounded-lg border border-[var(--hairline-dark)] bg-[var(--navy-surface)]/70 px-4 py-3.5 text-[13px] text-slate-300">
-                  Sudah memiliki kode pengiriman?{" "}
-                  <Link
-                    href="/pantau"
-                    className="font-medium text-[var(--accent-ice)] underline-offset-4 hover:underline"
-                  >
-                    Pantau status armada dan suhu di /pantau
-                  </Link>
-                  .
+                    <span className="text-[var(--ink-muted)]">{item.route}</span>
+                  </div>
+                  <h3 className="mt-3 text-[17px] font-medium text-[var(--ink)]">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-[14px] leading-[1.6] text-[var(--ink-secondary)]">
+                    {item.desc}
+                  </p>
                 </div>
-              </Reveal>
-
-              <Reveal className="lg:col-span-7" delayMs={100}>
-                <QuoteForm />
-              </Reveal>
+              ))}
             </div>
           </div>
         </section>
       </main>
 
-      {/* Flagship Maritime Navy Footer */}
-      <footer className="border-t border-[var(--hairline-dark)] bg-[var(--navy)] text-[var(--ink-on-dark)]">
-        <div className="mx-auto max-w-[1360px] px-6 py-16 md:px-10">
-          <div className="grid gap-10 border-b border-[var(--hairline-dark)] pb-12 md:grid-cols-12">
-            <div className="md:col-span-6">
-              <p className="text-[28px] font-medium tracking-[-0.025em] text-white sm:text-[34px]">
-                Lintas Dingin
-              </p>
-              <p className="mt-3 max-w-sm text-[14px] leading-[1.6] text-[var(--ink-on-dark-muted)]">
-                Distribusi dan armada berpendingin B2B untuk restoran, ritel
-                pangan, dan supplier bahan segar lintas kota di Indonesia.
-              </p>
-            </div>
-            <div className="md:col-span-3">
-              <p className="text-[12px] font-medium text-[var(--ink-on-dark-muted)]">
-                Navigasi
-              </p>
-              <ul className="mt-4 space-y-2.5 text-[14px] text-slate-300">
-                <li>
-                  <a href="#layanan" className="hover:text-white">
-                    Kelas layanan
-                  </a>
-                </li>
-                <li>
-                  <a href="#suhu" className="hover:text-white">
-                    Profil suhu
-                  </a>
-                </li>
-                <li>
-                  <a href="#armada" className="hover:text-white">
-                    Spesifikasi armada
-                  </a>
-                </li>
-                <li>
-                  <a href="#rute" className="hover:text-white">
-                    Cakupan rute
-                  </a>
-                </li>
-                <li>
-                  <Link href="/pantau" className="hover:text-white">
-                    Pantau pengiriman
-                  </Link>
-                </li>
-              </ul>
-            </div>
-            <div className="md:col-span-3">
-              <p className="text-[12px] font-medium text-[var(--ink-on-dark-muted)]">
-                Informasi
-              </p>
-              <ul className="mt-4 space-y-2.5 text-[14px] text-slate-300">
-                <li>Proyek konsep portofolio</li>
-                <li>
-                  <a
-                    href="https://github.com/uzair-alha"
-                    className="hover:text-white"
-                  >
-                    github.com/uzair-alha
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-8 text-[12px] text-[var(--ink-on-dark-muted)]">
-            <span>© 2026 Lintas Dingin · Konsep portofolio</span>
-            <span>Built by uzair-alha</span>
-          </div>
+      <footer className="border-t border-[var(--hairline)] bg-white">
+        <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-6 py-6 text-[13px] text-[var(--ink-muted)] md:px-10">
+          <span>Lintas Dingin · Proyek konsep portofolio</span>
+          <a
+            href="https://github.com/uzair-alha"
+            className="text-[var(--ink-secondary)] hover:text-[var(--ink)]"
+          >
+            Built by uzair-alha
+          </a>
         </div>
       </footer>
     </div>
